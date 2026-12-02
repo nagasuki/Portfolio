@@ -2,7 +2,7 @@
   "site": {
     "brand": "Nagasuki / GAME DEVELOPER",
     "hero": {
-      "eyebrow": "Gameplay Programmer | Tools Programmer | Multiplayer Game",
+      "eyebrow": "Gameplay Programmer | Fullstack Programmer | Multiplayer Systems",
       "name": {
         "first": "Tiyanon",
         "last": "Sahasukee"
@@ -57,7 +57,11 @@
         "VContainer",
         "UniTask",
         "Unity 2D/3D",
-        "Production UI"
+        "Production UI",
+        "TypeScript",
+        "Next.js",
+        "React",
+        "Cloudflare Workers"
       ],
       "soft": [
         "System Thinking",
@@ -137,27 +141,324 @@
   },
   "projects": [
     {
-      "slug": "buddy-beater",
-      "title": "Buddy Beater",
-      "kicker": "Multiplayer Battle Royale",
-      "summary": "A gameplay showcase centered on multiplayer action, readable combat flow, and live-service-ready technical foundations.",
-      "description": "A multiplayer-focused project where I worked on networking-related gameplay, server connectivity, and the technical bridge between gameplay code and backend services.",
+      "slug": "league-of-bomb",
+      "title": "League of Bomb",
+      "kicker": "Unity, Photon Quantum, Live Service",
+      "summary": "Developed both live-service out-game features and gameplay systems for a multiplayer action game. Worked extensively with backend engineers to implement online social systems while contributing to the Photon Quantum gameplay by developing a deterministic aiming algorithm for grid-based skill targeting.",
+      "description": "League of Bomb is a multiplayer action game where the core gameplay is powered by Photon Quantum, while out-game features communicate with backend services through conventional client-server architecture.\n\nMy primary responsibility was implementing out-game systems, including the Guild System, Guild War, guild chat, invitations, promotions, demotions, kicking members, Shop, and rewarded advertisements. These features required close collaboration with backend engineers to integrate APIs, synchronize player data, and maintain responsive UI workflows.\n\nIn addition to out-game development, I contributed to the core gameplay by implementing a Photon Quantum aiming system. Since characters move freely in a 360-degree environment while the battlefield is built on a square grid with blocked and indestructible cells, skills cannot always target the selected position directly. I developed a deterministic grid-search algorithm that locates the nearest valid cell among the eight neighboring directions before executing the skill, ensuring both intuitive targeting and synchronized multiplayer simulation.",
       "tags": [
         "Unity",
-        "Networking",
-        "AWS GameLift"
+        "Photon Quantum",
+        "Gameplay Programming",
+        "Backend Integration",
+        "REST API",
+        "Guild System",
+        "Live Service",
+        "Grid Algorithm"
       ],
       "featured": true,
       "sortOrder": 1,
-      "mediaType": "placeholder",
-      "mediaSrc": "",
+      "mediaType": "embed",
+      "mediaSrc": "https://www.youtube.com/embed/XUr5AT144Yg?si=sLyvqrbrAYfvfrQg",
+      "placeholder": "",
+      "stack": [
+        "Unity",
+        "C#",
+        "Photon Quantum (Core Gameplay)",
+        "REST API (Out Game)",
+        "JSON",
+        "Unity UI",
+        "Addressables"
+      ],
+      "responsibilities": [
+        "Developed the complete Guild System.",
+        "Implemented Guild War, guild chat, invitations, promotions, demotions, and member management.",
+        "Integrated Shop and rewarded advertisement systems with backend APIs.",
+        "Collaborated closely with backend engineers on live-service features.",
+        "Implemented a deterministic aiming algorithm in Photon Quantum.",
+        "Developed a nearest-valid-grid search for blocked skill targets.",
+        "Improved gameplay responsiveness while maintaining deterministic multiplayer synchronization."
+      ],
+      "systemFlow": [
+        "Player initiates an action.",
+        "The client determines whether it is an out-game or gameplay request.",
+        "Out-game features communicate with backend APIs.",
+        "Gameplay features are processed by Photon Quantum.",
+        "Results are synchronized.",
+        "The client updates the UI and gameplay state."
+      ],
+      "takeawayTitle": "Bridging Live Service Systems with Deterministic Gameplay",
+      "takeawayBody": "This project demonstrates my ability to contribute across both client-server live-service development and deterministic multiplayer gameplay. I implemented backend-driven social systems such as Guilds and Guild Wars while also developing a Photon Quantum aiming algorithm that intelligently resolves invalid skill targets on a grid-based battlefield. The experience strengthened my skills in backend integration, gameplay programming, and multiplayer system design.",
+      "codeTitle": "",
+      "codeExample": "",
+      "coverImageKey": "projects/league-of-bomb/cover-v2.webp",
+      "coverImage": "/api/media/projects/league-of-bomb/cover-v2.webp",
+      "demoUrl": "https://linktr.ee/league.of.bomb",
+      "published": true,
+      "updatedAt": "2026-12-02 07:09:59"
+    },
+    {
+      "slug": "camera-check-object",
+      "title": "Camera Check Object",
+      "kicker": "ECS, Photon Quantum",
+      "summary": "Implemented a hybrid camera detection system for Photon Quantum by combining Unity client-side frustum culling with deterministic server-side simulation. Visible objects are filtered using GeometryUtility.TestPlanesAABB before sending Quantum commands, reducing unnecessary simulation processing while maintaining synchronized multiplayer gameplay.",
+      "description": "Developed a camera-based gameplay system for a multiplayer ghost-hunting game using Photon Quantum ECS. Instead of performing visibility checks entirely inside the simulation, the client first determines whether an object is inside the camera frustum using Unity's GeometryUtility.CalculateFrustumPlanes and GeometryUtility.TestPlanesAABB. Only visible candidates generate Quantum commands, where the simulation performs deterministic validation and triggers gameplay events. This hybrid architecture minimizes simulation workload while ensuring authoritative multiplayer behavior.",
+      "tags": [
+        "Photon Quantum",
+        "Unity",
+        "ECS",
+        "Networking",
+        "Deterministic Simulation",
+        "Camera System",
+        "Frustum Culling",
+        "Gameplay Programming",
+        "Optimization"
+      ],
+      "featured": true,
+      "sortOrder": 2,
+      "mediaType": "video",
+      "mediaSrc": "/api/media/projects/camera-check-object/video.mp4",
+      "placeholder": "Camera Check Object",
+      "stack": [
+        "Unity",
+        "C#",
+        "Photon Quantum 3",
+        "Quantum ECS",
+        "Unity Physics",
+        "GeometryUtility",
+        "TestPlanesAABB"
+      ],
+      "responsibilities": [
+        "Designed the client-server camera detection architecture.",
+        "Implemented camera frustum culling using GeometryUtility.TestPlanesAABB.",
+        "Optimized visible object filtering before simulation.",
+        "Developed Quantum commands for deterministic gameplay requests.",
+        "Implemented server-side validation inside Photon Quantum systems.",
+        "Integrated Quantum events with Unity gameplay presentation.",
+        "Optimized multiplayer performance by reducing unnecessary simulation checks.",
+        "Maintained deterministic gameplay synchronization across all clients."
+      ],
+      "systemFlow": [
+        "Player activates the camera.",
+        "Unity calculates camera frustum planes.",
+        "GeometryUtility.TestPlanesAABB filters visible objects.",
+        "Visible objects generate Photon Quantum commands.",
+        "Quantum simulation validates gameplay conditions.",
+        "Simulation system confirms valid captures.",
+        "Deterministic events are generated.",
+        "Unity receives events and updates UI, scoring, and evidence recording."
+      ],
+      "takeawayTitle": "Client-Side Frustum Detection with Quantum Command Validation",
+      "takeawayBody": "This project demonstrates a practical hybrid architecture that combines Unity's frustum culling with Photon Quantum's deterministic simulation. By filtering visible objects on the client using GeometryUtility.TestPlanesAABB and forwarding only relevant gameplay requests through Quantum commands, the system reduces unnecessary simulation overhead while preserving synchronized, authoritative multiplayer gameplay.",
+      "codeTitle": "",
+      "codeExample": "",
+      "coverImageKey": "projects/camera-check-object/cover-v2.webp",
+      "coverImage": "/api/media/projects/camera-check-object/cover-v2.webp",
+      "demoUrl": "",
+      "published": true,
+      "updatedAt": "2026-12-02 07:09:59"
+    },
+    {
+      "slug": "fortune-kingdom",
+      "title": "Fortune Kingdom",
+      "kicker": "Unity, C#, Gameplay Programming",
+      "summary": "Developed the core combat system for the PvE mode of a slot RPG, featuring randomized target selection, projectile simulation, and a modular skill architecture. Implemented the attack system using the Factory Pattern to support diverse character abilities while keeping the codebase scalable and maintainable.",
+      "description": "Fortune Kingdom is a casual slot RPG featuring charming fantasy characters and real-time PvE battles. I implemented the core shooting system where each attack randomly selects a monster target, simulates projectile movement toward the selected enemy, and executes character-specific attack behaviors.\n\nTo support multiple playable characters with unique attack patterns, I designed the combat architecture using the Factory Pattern. This allowed each character to switch between different attack implementations without modifying the core combat flow, making it easy to extend new skills and attack types while avoiding large conditional logic.\n\nAdditionally, I utilized UniTask to manage asynchronous gameplay sequences such as projectile movement, hit timing, attack delays, and skill execution, resulting in cleaner and more maintainable gameplay code.",
+      "tags": [
+        "Unity",
+        "Gameplay Programming",
+        "Factory Pattern",
+        "UniTask",
+        "PvE",
+        "Combat System"
+      ],
+      "featured": true,
+      "sortOrder": 3,
+      "mediaType": "video",
+      "mediaSrc": "/api/media/projects/fortune-kingdom/video-v2.mp4",
+      "placeholder": "Fortune Kingdom",
+      "stack": [
+        "Unity",
+        "C#",
+        "UniTask",
+        "Factory Pattern",
+        "ScriptableObject"
+      ],
+      "responsibilities": [
+        "Designed the PvE shooting system architecture.",
+        "Implemented randomized monster target selection.",
+        "Developed projectile movement and hit simulation.",
+        "Designed extensible attack behaviors using the Factory Pattern.",
+        "Implemented character switching with independent attack logic.",
+        "Managed asynchronous gameplay flow using UniTask.",
+        "Optimized the combat system for future skill expansion."
+      ],
+      "systemFlow": [
+        "Player attacks.",
+        "A monster target is randomly selected.",
+        "The active character requests an attack implementation from the Factory.",
+        "The selected attack behavior creates and launches a projectile.",
+        "UniTask manages projectile travel and attack timing.",
+        "The projectile reaches the target.",
+        "Damage and skill effects are applied.",
+        "Combat state is updated."
+      ],
+      "takeawayTitle": "Scalable Combat Architecture with Factory Pattern",
+      "takeawayBody": "This project highlights my ability to design extensible gameplay systems rather than hard-coded mechanics. By introducing the Factory Pattern for character attack behaviors and using UniTask to orchestrate asynchronous combat sequences, the combat system remains clean, scalable, and easy to extend with new characters, skills, and attack types without increasing code complexity.",
+      "codeTitle": "",
+      "codeExample": "",
+      "coverImageKey": "projects/fortune-kingdom/cover-v2.webp",
+      "coverImage": "/api/media/projects/fortune-kingdom/cover-v2.webp",
+      "demoUrl": "https://www.fortunekingdom.online/",
+      "published": true,
+      "updatedAt": "2026-12-02 07:09:58"
+    },
+    {
+      "slug": "light-me-up",
+      "title": "Light Me Up",
+      "kicker": "Unity, C#, Gameplay Programming, Game Jam",
+      "summary": "Developed the complete gameplay systems for a horror game created during a three-person game jam. The game’s core feature is a real-time speech recognition mechanic that allows players to interact with a haunted doll using voice commands, creating dynamic horror gameplay through spoken interactions.",
+      "description": "Light Me Up is a horror game developed during a game jam by a three-person team consisting of an artist, a sound designer, and myself as the sole programmer. I was responsible for implementing all gameplay systems and integrating the game’s core interaction mechanics.\n\nThe main feature is a voice-controlled haunted doll powered by Windows Speech Recognition. Players can speak directly to the doll using predefined voice commands to influence its behavior, such as asking it to light up, calm down and stop crying, or provoking it to become increasingly aggressive. This created an immersive horror experience where the player’s voice became the primary gameplay mechanic instead of traditional button interactions.",
+      "tags": [
+        "Unity",
+        "Gameplay Programming",
+        "Speech Recognition",
+        "Windows Speech Recognition",
+        "Game Jam",
+        "AI Interaction",
+        "Horror Game",
+        "Voice Commands"
+      ],
+      "featured": true,
+      "sortOrder": 4,
+      "mediaType": "video",
+      "mediaSrc": "/api/media/projects/light-me-up/video-v2.mp4",
+      "placeholder": "Horror Game Jam 2025",
+      "stack": [
+        "Unity",
+        "C#",
+        "Windows Speech Recognition API",
+        "Coroutine",
+        "State Machine"
+      ],
+      "responsibilities": [
+        "Designed and implemented all gameplay systems.",
+        "Integrated Windows Speech Recognition for voice-controlled interactions.",
+        "Implemented command parsing and gameplay event triggering.",
+        "Developed the haunted doll behavior state system.",
+        "Connected voice commands with animation, audio, and gameplay events.",
+        "Collaborated with artists and sound designers during rapid game jam development."
+      ],
+      "systemFlow": [
+        "Player speaks a voice command.",
+        "Windows Speech Recognition converts speech into text.",
+        "The recognized command is validated.",
+        "Gameplay events are mapped to the corresponding interaction.",
+        "The haunted doll changes behavior based on the command.",
+        "Animation, lighting, sound, and horror effects are triggered.",
+        "The gameplay state is updated in real time."
+      ],
+      "takeawayTitle": "Building Immersive Gameplay Through Speech Recognition",
+      "takeawayBody": "This project demonstrates my ability to integrate external platform APIs into gameplay systems under a tight game jam schedule. By using Windows Speech Recognition as the primary interaction mechanic, I transformed voice input into responsive gameplay events, creating a unique horror experience that relies on natural player interaction rather than conventional controls. The project also highlights rapid prototyping, system integration, and end-to-end gameplay implementation within a small multidisciplinary team.",
+      "codeTitle": "",
+      "codeExample": "",
+      "coverImageKey": "projects/light-me-up/cover-v2.webp",
+      "coverImage": "/api/media/projects/light-me-up/cover-v2.webp",
+      "demoUrl": "https://manostudio.itch.io/light-me-up",
+      "published": true,
+      "updatedAt": "2026-12-02 07:09:58"
+    },
+    {
+      "slug": "mano-design",
+      "title": "Mano Design",
+      "kicker": "Next.js, Cloudflare Service, Full Stack Development",
+      "summary": "Designed and developed a collaborative SaaS platform for game design documentation and project management. The application provides multi-workspace collaboration, hierarchical role-based access control, and structured game design tools to help teams organize game projects and development workflows.",
+      "description": "Mano Design is a full-stack SaaS application built to streamline game development documentation and collaboration. The platform enables studios to manage workspaces, IPs, and game projects through a structured hierarchy while providing dedicated tools for game design, production planning, and documentation.\n\nThe application features a multi-tenant architecture with hierarchical role-based access control (RBAC), allowing organizations to manage permissions across workspaces, IPs, and individual games. Built on Cloudflare's serverless platform, the system emphasizes scalability, maintainability, and rapid deployment while supporting future features such as AI-assisted documentation and collaborative editing.",
+      "tags": [
+        "SaaS Platform",
+        "Game Design Tools",
+        "Project Management",
+        "Collaborative Editing",
+        "RBAC",
+        "Cloudflare",
+        "Full Stack Development"
+      ],
+      "featured": true,
+      "sortOrder": 5,
+      "mediaType": "video",
+      "mediaSrc": "/api/media/projects/mano-design/video-v2.mp4",
+      "placeholder": "",
+      "stack": [
+        "Next.js",
+        "TypeScript",
+        "React",
+        "Cloudflare Workers",
+        "Cloudflare D1",
+        "Cloudflare Durable Objects",
+        "Drizzle ORM",
+        "NextAuth",
+        "Tailwind CSS",
+        "OpenNext",
+        "WebSocket",
+        "Yjs",
+        "React Flow"
+      ],
+      "responsibilities": [
+        "Designed the overall SaaS architecture.",
+        "Built responsive frontend interfaces with Next.js and React.",
+        "Developed REST API routes using Next.js route handlers.",
+        "Implemented multi-tenant workspace and IP management.",
+        "Designed hierarchical role-based access control (RBAC).",
+        "Implemented authentication and authorization with NextAuth.",
+        "Designed the database schema with Cloudflare D1 and Drizzle ORM.",
+        "Built real-time collaboration features using Durable Objects and WebSocket.",
+        "Created structured tools for game design documentation and franchise planning.",
+        "Integrated AI Lab provider routing for multiple AI services.",
+        "Prepared the application for Cloudflare Workers deployment using OpenNext."
+      ],
+      "systemFlow": [
+        "User signs in with Google through NextAuth.",
+        "Authenticated users access workspaces based on role and membership.",
+        "Users create and manage IPs, games, entities, timelines, wiki pages, and GDD content.",
+        "Frontend pages call Next.js route handlers for application data and AI workflows.",
+        "Server-side logic validates permissions before accessing or mutating data.",
+        "Cloudflare D1 stores workspace, IP, game, entity, role, and audit data.",
+        "Drizzle ORM provides typed database access and migration management.",
+        "Durable Objects manage real-time GDD collaboration and data synchronization.",
+        "The app is built with OpenNext and deployed to Cloudflare Workers."
+      ],
+      "takeawayTitle": "Built a scalable full-stack SaaS platform for collaborative game design.",
+      "takeawayBody": "This project demonstrates my ability to design and build a production-oriented SaaS application using Next.js, TypeScript, Cloudflare Workers, D1, Durable Objects, and Drizzle ORM. It combines multi-tenant workspace architecture, RBAC, authentication, real-time collaboration, structured game design workflows, and AI-ready tooling into a cohesive platform for managing long-term game IP development.",
+      "codeTitle": "",
+      "codeExample": "",
+      "coverImageKey": "projects/mano-design/cover-v2.webp",
+      "coverImage": "/api/media/projects/mano-design/cover-v2.webp",
+      "demoUrl": "https://design.manostudio.app",
+      "published": true,
+      "updatedAt": "2026-12-02 07:09:58"
+    },
+    {
+      "slug": "buddy-beater",
+      "title": "Buddy Beater",
+      "kicker": "Multiplayer Battle Royale",
+      "summary": "A multiplayer action prototype where I owned the network layer: character movement replicated through Mirror Networking, AWS GameLift session setup so each client joins the correct server, and the REST API bridge between gameplay systems and backend data.",
+      "description": "A multiplayer-focused project where I worked on networking-related gameplay, server connectivity, and the technical bridge between gameplay code and backend services.",
+      "tags": [
+        "Unity",
+        "Mirror Networking",
+        "AWS GameLift"
+      ],
+      "featured": true,
+      "sortOrder": 6,
+      "mediaType": "embed",
+      "mediaSrc": "https://www.youtube.com/embed/xPsMUUwdx4I?start=90&amp;end=377",
       "placeholder": "Gameplay Clip Ready",
       "stack": [
         "Unity",
         "C#",
         "AWS GameLift",
         "REST API",
-        "Multiplayer"
+        "Mirror Networking"
       ],
       "responsibilities": [
         "Implemented network movement logic for multiplayer character control.",
@@ -173,9 +474,13 @@
       ],
       "takeawayTitle": "Why this project matters",
       "takeawayBody": "This project highlights my ability to work in a real multiplayer production context where gameplay programming, online infrastructure, and backend connectivity need to work together.",
-      "codeTitle": "Example structure",
-      "codeExample": "public sealed class PlayerNetworkMover : MonoBehaviour\n{\n    [SerializeField] private CharacterController controller;\n    [SerializeField] private float speed = 6f;\n\n    public void Simulate(Vector2 moveInput)\n    {\n        var move = new Vector3(moveInput.x, 0f, moveInput.y);\n        controller.Move(move * speed * Time.deltaTime);\n    }\n}",
-      "published": true
+      "codeTitle": "",
+      "codeExample": "",
+      "coverImageKey": "projects/buddy-beater/cover-v2.webp",
+      "coverImage": "/api/media/projects/buddy-beater/cover-v2.webp",
+      "demoUrl": "",
+      "published": true,
+      "updatedAt": "2026-12-02 07:09:58"
     },
     {
       "slug": "before-your-drive",
@@ -189,7 +494,7 @@
         "Unity"
       ],
       "featured": true,
-      "sortOrder": 2,
+      "sortOrder": 7,
       "mediaType": "placeholder",
       "mediaSrc": "",
       "placeholder": "Add Trailer / Gameplay",
@@ -216,51 +521,11 @@
       "takeawayBody": "This project shows my ability to work on applied simulation software where gameplay code needs to be dependable, practical, and compatible with real deployment constraints.",
       "codeTitle": "Example structure",
       "codeExample": "public sealed class VehicleDriveController : MonoBehaviour\n{\n    [SerializeField] private float acceleration = 8f;\n    [SerializeField] private float turnSpeed = 90f;\n\n    public void Tick(float throttle, float steering)\n    {\n        transform.position += transform.forward * throttle * acceleration * Time.deltaTime;\n        transform.Rotate(Vector3.up, steering * turnSpeed * Time.deltaTime);\n    }\n}",
-      "published": true
-    },
-    {
-      "slug": "systems-showcase",
-      "title": "Systems Showcase",
-      "kicker": "Controller, Inventory, Multiplayer",
-      "summary": "A dedicated slot for your current gameplay work such as KCC controller feel, inventory architecture, item systems, and Photon Quantum features.",
-      "description": "A portfolio entry dedicated to the systems work I can own directly: item architecture, player controller feel, deterministic multiplayer logic, and production-ready technical structure.",
-      "tags": [
-        "KCC",
-        "Photon Quantum",
-        "Architecture"
-      ],
-      "featured": true,
-      "sortOrder": 3,
-      "mediaType": "placeholder",
-      "mediaSrc": "",
-      "placeholder": "Drop in Latest Demo",
-      "stack": [
-        "KCC Controller",
-        "Photon Quantum",
-        "VContainer",
-        "UniTask",
-        "Production UI"
-      ],
-      "responsibilities": [
-        "Designed a scalable Player Inventory System that connects cleanly with the gameplay loop.",
-        "Developed a Player Item System that supports a wide range of item behaviors and future extension.",
-        "Built a KCC Third Person Controller focused on responsiveness and control quality.",
-        "Improved player input feel to a competitive standard through practical tuning and testing.",
-        "Worked with Photon Quantum to create deterministic multiplayer gameplay systems.",
-        "Applied VContainer and UniTask to keep the architecture maintainable and extensible."
-      ],
-      "systemFlow": [
-        "Gameplay systems are split by responsibility so player features stay readable and easier to scale.",
-        "Dependency injection reduces tight coupling and makes services easier to replace or test.",
-        "Async workflows are organized with UniTask to keep loading and sequencing cleaner.",
-        "Deterministic multiplayer logic is kept authoritative and predictable for stable sync behavior.",
-        "Player feel improvements are treated as a system-level concern, not just a final polish pass."
-      ],
-      "takeawayTitle": "Production value behind the implementation",
-      "takeawayBody": "This kind of work demonstrates not only feature implementation, but also the ability to define architecture, protect scalability, and create systems that teams can continue building on without large rewrites later.",
-      "codeTitle": "Example structure",
-      "codeExample": "public sealed class InventoryService\n{\n    private readonly Dictionary<int, ItemData> items = new();\n\n    public bool TryAdd(ItemData item)\n    {\n        if (items.ContainsKey(item.Id))\n        {\n            return false;\n        }\n\n        items.Add(item.Id, item);\n        return true;\n    }\n}",
-      "published": true
+      "coverImageKey": "",
+      "coverImage": "",
+      "demoUrl": "",
+      "published": true,
+      "updatedAt": "2026-06-27 13:11:40"
     }
   ]
 }

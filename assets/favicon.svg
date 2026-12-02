@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nagasuki mark">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#07110a" stroke="#3f704c" stroke-width="2"/>
+  <rect x="5" y="5" width="54" height="54" rx="11" fill="none" stroke="#163521"/>
+  <path d="M19 45V19l25 26V19" fill="none" stroke="#7bc491" stroke-linecap="square" stroke-linejoin="miter" stroke-width="4.5"/>
+  <path d="m45 45 7-26" fill="none" stroke="#edf7ef" stroke-linecap="square" stroke-width="3.5"/>
+  <path d="M14 52h36" stroke="#56a971" stroke-width="1.5"/>
+</svg>

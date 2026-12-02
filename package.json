@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler pages dev .",
     "deploy": "wrangler pages deploy .",
-    "d1:migrate": "wrangler d1 execute portfolio-db --file=./migrations/0001_init.sql",
+    "d1:migrate": "wrangler d1 execute portfolio-db --file=./migrations/0001_init.sql && wrangler d1 execute portfolio-db --file=./migrations/0002_add_project_demo_url.sql && wrangler d1 execute portfolio-db --file=./migrations/0003_add_analytics_counts.sql && wrangler d1 execute portfolio-db --file=./migrations/0004_admin_hardening.sql",
     "d1:seed": "node ./scripts/build-seed-sql.mjs && wrangler d1 execute portfolio-db --file=./.tmp/seed.sql"
   },
   "devDependencies": {
