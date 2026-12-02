@@ -132,12 +132,20 @@ async function getJwks(url) {
   return value;
 }
 
+/** Cloudflare Access applications each carry their own AUD tag. */
+export function accessAudiences(env = {}) {
+  return String(env.ACCESS_AUD || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
 /** Verify a Cloudflare Access JWT signed with an RS256 JWKS key. */
 export async function verifyAccessJwt(request, env = {}) {
   const assertion = request.headers.get("Cf-Access-Jwt-Assertion");
   const teamDomain = normalizeTeamDomain(env.ACCESS_TEAM_DOMAIN);
-  const audience = String(env.ACCESS_AUD || "").trim();
-  if (!assertion || !teamDomain || !audience) {
+  const audiences = accessAudiences(env);
+  if (!assertion || !teamDomain || audiences.length === 0) {
     return { ok: false, reason: "Access credentials are missing" };
   }
 
@@ -180,8 +188,8 @@ export async function verifyAccessJwt(request, env = {}) {
       throw new Error("Invalid JWT signature");
     }
 
-    const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (!audiences.includes(audience)) {
+    const tokenAudiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    if (!tokenAudiences.some((value) => audiences.includes(value))) {
       throw new Error("JWT audience mismatch");
     }
     if (payload.iss !== issuer) {
