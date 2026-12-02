@@ -1,7 +1,22 @@
+// Renders per-project social metadata into /project.html before it is sent.
+//
+// Why middleware instead of `functions/project.html.js`: a file-based route for a
+// path that carries a `.html` extension did not take effect on the deployed site —
+// /project.html?slug=<slug> kept serving the static head. Middleware is the
+// documented hook that is guaranteed to run for every path listed in
+// `_routes.json` (here `/project.html` and `/api/*`), so the guard below forwards
+// everything that is not a GET /project.html straight through.
+//
+// The handler is deliberately fail-open: any missing slug, unknown project, D1
+// error or unexpected markup returns the untouched static response, so metadata
+// can never take the case study page down.
 import { projectFromRow } from "./api/_lib/portfolio.js";
 
 const SITE_ORIGIN = "https://portfolio.18082542.xyz";
-const EXPECTED_TITLE = "Project Case Study | Nagasuki";
+// `countMatches` uses String.prototype.matchAll, which throws unless the
+// expression is global — the missing `g` flag silently forced every request down
+// the fail-open path.
+const EXPECTED_TITLE = /<title\b[^>]*>\s*Project Case Study \| Nagasuki\s*<\/title\s*>/gi;
 const MAX_DESCRIPTION_LENGTH = 155;
 
 function escapeHtmlAttribute(value) {
@@ -9,7 +24,7 @@ function escapeHtmlAttribute(value) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
+    .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
 
@@ -34,10 +49,7 @@ function makeAbsoluteImageUrl(coverImage) {
   if (/^https?:\/\//i.test(image)) {
     return image;
   }
-  if (image.startsWith("/")) {
-    return `${SITE_ORIGIN}${image}`;
-  }
-  return `${SITE_ORIGIN}/${image}`;
+  return image.startsWith("/") ? `${SITE_ORIGIN}${image}` : `${SITE_ORIGIN}/${image}`;
 }
 
 function readAttribute(tag, attributeName) {
@@ -58,37 +70,20 @@ function hasSafeInjectionMarkers(response, html) {
     return false;
   }
 
-  const openingHeads = countMatches(html, /<head\b[^>]*>/gi);
-  const closingHeads = countMatches(html, /<\/head\s*>/gi);
-  const titleTags = countMatches(html, /<title\b[^>]*>/gi);
-  const expectedTitles = countMatches(
-    html,
-    /<title\b[^>]*>\s*Project Case Study \| Nagasuki\s*<\/title\s*>/gi
+  return (
+    countMatches(html, /<head\b[^>]*>/gi) === 1 &&
+    countMatches(html, /<\/head\s*>/gi) === 1 &&
+    countMatches(html, /<title\b[^>]*>/gi) === 1 &&
+    countMatches(html, EXPECTED_TITLE) === 1
   );
-
-  return openingHeads === 1 && closingHeads === 1 && titleTags === 1 && expectedTitles === 1;
 }
 
 function removeSeoTags(html, { published }) {
   const names = published
-    ? new Set([
-        "description",
-        "robots",
-        "twitter:card",
-        "twitter:title",
-        "twitter:description",
-        "twitter:image"
-      ])
+    ? new Set(["description", "robots", "twitter:card", "twitter:title", "twitter:description", "twitter:image"])
     : new Set(["robots"]);
   const properties = published
-    ? new Set([
-        "og:type",
-        "og:site_name",
-        "og:title",
-        "og:description",
-        "og:url",
-        "og:image"
-      ])
+    ? new Set(["og:type", "og:site_name", "og:title", "og:description", "og:url", "og:image"])
     : new Set();
 
   const withoutMeta = html.replace(/<meta\b[^>]*>/gi, (tag) => {
@@ -137,17 +132,16 @@ function buildProjectMetadata(project, slug) {
   };
 }
 
-function withUpdatedHtmlHeaders(originalResponse, html) {
+function withUpdatedHtmlHeaders(originalResponse, html, outcome) {
   const headers = new Headers(originalResponse.headers);
   headers.set("content-type", "text/html; charset=utf-8");
   headers.set("cache-control", "public, max-age=0, must-revalidate");
-  return new Response(html, {
-    status: originalResponse.status,
-    headers
-  });
+  headers.set("x-project-meta", outcome);
+  return new Response(html, { status: originalResponse.status, headers });
 }
 
-export async function onRequestGet(context) {
+/** Exported for tests: renders the metadata for a /project.html request. */
+export async function renderProjectHtml(context) {
   let originalResponse;
   try {
     originalResponse = await context.next();
@@ -176,7 +170,7 @@ export async function onRequestGet(context) {
       const robotsTag = '<meta name="robots" content="noindex,follow">';
       const withoutSeoTags = removeSeoTags(html, { published: false });
       const noindexHtml = withoutSeoTags.replace(headClosingTag, `${robotsTag}\n</head>`);
-      return withUpdatedHtmlHeaders(originalResponse, noindexHtml);
+      return withUpdatedHtmlHeaders(originalResponse, noindexHtml, "noindex");
     }
 
     const project = projectFromRow(row, context.env.ASSET_BASE_URL || "");
@@ -185,21 +179,30 @@ export async function onRequestGet(context) {
     }
 
     const metadata = buildProjectMetadata(project, slug);
-    const replacedTitle = html.replace(
-      /<title\b[^>]*>\s*Project Case Study \| Nagasuki\s*<\/title\s*>/i,
-      `<title>${escapeHtmlAttribute(metadata.title)}</title>`
-    );
+    const replacedTitle = html.replace(EXPECTED_TITLE, `<title>${escapeHtmlAttribute(metadata.title)}</title>`);
     const cleanedHtml = removeSeoTags(replacedTitle, { published: true });
-    const updatedHtml = cleanedHtml.replace(
-      headClosingTag,
-      `${metadata.markup}\n</head>`
-    );
+    const updatedHtml = cleanedHtml.replace(headClosingTag, `${metadata.markup}\n</head>`);
 
-    return withUpdatedHtmlHeaders(originalResponse, updatedHtml);
+    return withUpdatedHtmlHeaders(originalResponse, updatedHtml, "injected");
   } catch {
     if (originalResponse) {
       return originalResponse;
     }
     return new Response(null, { status: 502 });
   }
+}
+
+export async function onRequest(context) {
+  let pathname = "";
+  try {
+    pathname = new URL(context.request.url).pathname;
+  } catch {
+    return context.next();
+  }
+
+  if (context.request.method !== "GET" || pathname !== "/project.html") {
+    return context.next();
+  }
+
+  return renderProjectHtml(context);
 }
