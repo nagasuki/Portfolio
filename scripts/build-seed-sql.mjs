@@ -1,5 +1,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
+if (process.env.SEED_CONFIRM !== "delete-everything") {
+  console.error(
+    "DANGEROUS SEED BLOCKED: this script deletes all site_content and projects before writing the seed. " +
+      "Set SEED_CONFIRM=delete-everything only after verifying the target database is safe."
+  );
+  process.exit(1);
+}
+
 const raw = await readFile(new URL("../data/site.json", import.meta.url), "utf8");
 const payload = JSON.parse(raw);
 

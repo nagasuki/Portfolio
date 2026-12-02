@@ -1,4 +1,4 @@
-import { json, requireAdmin } from "./_lib/portfolio.js";
+import { json } from "./_lib/portfolio.js";
 
 export async function onRequestGet(context) {
   const row = await context.env.DB.prepare(
@@ -7,26 +7,20 @@ export async function onRequestGet(context) {
     .bind("site")
     .first();
 
-  return json(row ? JSON.parse(row.value) : { site: {} });
+  if (!row) {
+    return json({ site: {} });
+  }
+  try {
+    const payload = JSON.parse(row.value);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return json({ site: {}, projects: [] });
+    }
+    return json(payload);
+  } catch {
+    return json({ site: {}, projects: [] });
+  }
 }
 
-export async function onRequestPut(context) {
-  const unauthorized = await requireAdmin(context.request, context.env);
-  if (unauthorized) {
-    return unauthorized;
-  }
-
-  const payload = await context.request.json();
-
-  await context.env.DB.prepare(
-    `INSERT INTO site_content (key, value, updated_at)
-     VALUES (?, ?, CURRENT_TIMESTAMP)
-     ON CONFLICT(key) DO UPDATE SET
-       value = excluded.value,
-       updated_at = CURRENT_TIMESTAMP`
-  )
-    .bind("site", JSON.stringify({ site: payload.site || payload }))
-    .run();
-
-  return json({ ok: true });
+export function onRequest() {
+  return json({ error: "Method not allowed" }, { status: 405, headers: { allow: "GET" } });
 }

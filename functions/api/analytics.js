@@ -1,23 +1,39 @@
-import { json, requireAdmin } from "./_lib/portfolio.js";
+import { json } from "./_lib/portfolio.js";
+import { requireAdmin } from "./_lib/auth.js";
 
 const SITE_VIEW_KEY = "site:home";
 const PROJECT_SLUG_PATTERN = /^[a-z0-9-]+$/;
 
-async function ensureAnalyticsSchema(env) {
-  await env.DB.prepare(
-    `CREATE TABLE IF NOT EXISTS analytics_counts (
-      metric_key TEXT PRIMARY KEY,
-      metric_type TEXT NOT NULL,
-      slug TEXT NOT NULL DEFAULT '',
-      label TEXT NOT NULL DEFAULT '',
-      count INTEGER NOT NULL DEFAULT 0,
-      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )`
-  ).run();
+let analyticsSchemaReady = false;
+let analyticsSchemaPromise = null;
 
-  await env.DB.prepare(
-    "CREATE INDEX IF NOT EXISTS idx_analytics_counts_type ON analytics_counts(metric_type, slug)"
-  ).run();
+async function ensureAnalyticsSchema(env) {
+  if (analyticsSchemaReady) {
+    return;
+  }
+  if (!analyticsSchemaPromise) {
+    analyticsSchemaPromise = (async () => {
+      await env.DB.prepare(
+        `CREATE TABLE IF NOT EXISTS analytics_counts (
+          metric_key TEXT PRIMARY KEY,
+          metric_type TEXT NOT NULL,
+          slug TEXT NOT NULL DEFAULT '',
+          label TEXT NOT NULL DEFAULT '',
+          count INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )`
+      ).run();
+      await env.DB.prepare(
+        "CREATE INDEX IF NOT EXISTS idx_analytics_counts_type ON analytics_counts(metric_type, slug)"
+      ).run();
+      analyticsSchemaReady = true;
+    })();
+  }
+  try {
+    await analyticsSchemaPromise;
+  } finally {
+    analyticsSchemaPromise = null;
+  }
 }
 
 async function incrementMetric(env, metric) {

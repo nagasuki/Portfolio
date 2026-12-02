@@ -1,2 +1,19 @@
+# Optional local/CLI fallback. Leave unset to use Cloudflare Access instead.
+ADMIN_TOKEN=""
+
+# Cloudflare Zero Trust Access JWT verification.
+# Set ACCESS_TEAM_DOMAIN to your-team.cloudflareaccess.com (no scheme).
+ACCESS_TEAM_DOMAIN="your-team.cloudflareaccess.com"
+# AUD tag copied from the Access application's audience settings.
+ACCESS_AUD="replace-with-access-application-aud-tag"
+# Optional: restrict accepted Access identities to the owner's Google email.
+ADMIN_EMAIL="owner@example.com"
+# Optional test/local override; production defaults to the Cloudflare Access certs URL.
+ACCESS_CERTS_URL=""
+
+# Optional public base URL for R2 assets.
 ASSET_BASE_URL="https://your-public-r2-base-url.example.com/"
-ADMIN_TOKEN="replace-with-a-local-dev-token"
+
+# With all admin auth settings (ADMIN_TOKEN, ACCESS_TEAM_DOMAIN, ACCESS_AUD,
+# ADMIN_EMAIL, and ACCESS_CERTS_URL) unset, every write/admin API responds
+# with HTTP 503: Admin is not configured.

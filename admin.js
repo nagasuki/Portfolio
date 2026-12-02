@@ -54,20 +54,34 @@ function projectViewCount(slug) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: {
-      "content-type": "application/json",
-      "x-admin-token": state.token,
-      ...(options.headers || {})
-    }
-  });
+  const headers = new Headers(options.headers || {});
+  if (state.token) {
+    headers.set("x-admin-token", state.token);
+  } else {
+    headers.delete("x-admin-token");
+  }
 
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (!isFormData && !headers.has("content-type")) {
+    headers.set("content-type", "application/json");
+  }
+
+  const response = await fetch(path, { ...options, headers });
   const contentType = response.headers.get("content-type") || "";
+  let payload = null;
+
+  if (contentType.includes("application/json")) {
+    payload = await response.json().catch(() => ({}));
+  }
 
   if (!response.ok) {
-    if (contentType.includes("application/json")) {
-      const payload = await response.json().catch(() => ({}));
+    if (response.status === 503 && payload?.error === "Admin is not configured") {
+      throw new Error(
+        "Admin editing is not configured yet. Enable Cloudflare Access for admin routes or set ADMIN_TOKEN for local/CLI use."
+      );
+    }
+
+    if (payload) {
       const message = [payload.error, payload.detail].filter(Boolean).join(": ");
       throw new Error(message || `Request failed with ${response.status}`);
     }
@@ -89,7 +103,7 @@ async function api(path, options = {}) {
     );
   }
 
-  return response.json();
+  return payload;
 }
 
 function renderProjectList() {
@@ -319,7 +333,7 @@ async function saveProjectOrder(nextProjects) {
 
   try {
     const payload = await api("/api/admin/projects/reorder", {
-      method: "PUT",
+      method: "POST",
       body: JSON.stringify({
         slugs: orderedProjects.map((project) => project.slug)
       })
@@ -423,7 +437,7 @@ async function loadDashboard() {
   const payload = await api("/api/admin/bootstrap", { method: "GET" });
   state.site = payload.site || {};
   state.projects = sortedProjects(payload.projects || []);
-  state.analytics = await api("/api/analytics", { method: "GET" });
+  state.analytics = await api("/api/admin/analytics", { method: "GET" });
   fillSiteForm();
   renderAnalytics();
   renderProjectList();
@@ -432,7 +446,7 @@ async function loadDashboard() {
 }
 
 async function loadAnalytics() {
-  state.analytics = await api("/api/analytics", { method: "GET" });
+  state.analytics = await api("/api/admin/analytics", { method: "GET" });
   renderAnalytics();
   renderProjectList();
   setStatus("Analytics refreshed.");
@@ -440,7 +454,7 @@ async function loadAnalytics() {
 
 async function saveSite() {
   const site = readSiteForm();
-  await api("/api/site", {
+  await api("/api/admin/site", {
     method: "PUT",
     body: JSON.stringify({ site })
   });
@@ -452,7 +466,9 @@ async function saveProject() {
   const project = readProjectForm();
   const existing = currentProject();
   const method = existing ? "PUT" : "POST";
-  const path = existing ? `/api/projects/${encodeURIComponent(existing.slug)}` : "/api/projects";
+  const path = existing
+    ? `/api/admin/projects/${encodeURIComponent(existing.slug)}`
+    : "/api/admin/projects";
   const payload = await api(path, {
     method,
     body: JSON.stringify(project)
@@ -480,7 +496,7 @@ async function deleteProject() {
     return;
   }
 
-  await api(`/api/projects/${encodeURIComponent(project.slug)}`, {
+  await api(`/api/admin/projects/${encodeURIComponent(project.slug)}`, {
     method: "DELETE"
   });
 
@@ -516,25 +532,17 @@ async function uploadProjectMedia() {
   formData.append("file", file);
   formData.append("key", key);
 
-  const response = await fetch("/api/media/upload", {
+  const payload = await api("/api/admin/media/upload", {
     method: "POST",
-    headers: {
-      "x-admin-token": state.token
-    },
     body: formData
   });
 
-  if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.error || `Upload failed with ${response.status}`);
-  }
-
-  const payload = await response.json();
   if (file.type.startsWith("video/")) {
     document.getElementById("project-media-type").value = "video";
-    document.getElementById("project-media-src").value = payload.key;
+    document.getElementById("project-media-src").value = payload.url;
   } else {
     document.getElementById("project-media-type").value = "image";
+    document.getElementById("project-media-src").value = payload.url;
     document.getElementById("project-cover-image-key").value = payload.key;
   }
 
@@ -605,8 +613,6 @@ function bindEvents() {
 
 bindEvents();
 
-if (state.token) {
-  loadDashboard().catch((error) => {
-    setStatus(error.message, true);
-  });
-}
+loadDashboard().catch((error) => {
+  setStatus(error.message, true);
+});

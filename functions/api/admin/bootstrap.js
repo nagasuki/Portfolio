@@ -1,4 +1,5 @@
-import { json, readPortfolio, requireAdmin } from "../_lib/portfolio.js";
+import { json, readPortfolio } from "../_lib/portfolio.js";
+import { requireAdmin } from "../_lib/auth.js";
 
 export async function onRequestGet(context) {
   try {

@@ -88,21 +88,6 @@ export function buildAssetUrl(assetBaseUrl = "", key = "") {
   return `${normalizedBase}${normalizedKey}`;
 }
 
-export async function requireAdmin(request, env) {
-  const configuredToken = env.ADMIN_TOKEN;
-
-  if (!configuredToken) {
-    return null;
-  }
-
-  const provided = request.headers.get("x-admin-token");
-  if (provided && provided === configuredToken) {
-    return null;
-  }
-
-  return json({ error: "Unauthorized" }, { status: 401 });
-}
-
 export async function readPortfolio(env) {
   const siteRow = await env.DB.prepare(
     "SELECT value FROM site_content WHERE key = ?"
@@ -117,56 +102,104 @@ export async function readPortfolio(env) {
      ORDER BY sort_order ASC, id ASC`
   ).all();
 
-  const sitePayload = siteRow ? JSON.parse(siteRow.value) : { site: {}, projects: [] };
+  let sitePayload = { site: {}, projects: [] };
+  if (siteRow) {
+    try {
+      sitePayload = JSON.parse(siteRow.value);
+      if (!sitePayload || typeof sitePayload !== "object" || Array.isArray(sitePayload)) {
+        return { site: {}, projects: [] };
+      }
+    } catch {
+      return { site: {}, projects: [] };
+    }
+  }
+
   const projects = (projectRows.results || []).map((row) =>
     projectFromRow(row, env.ASSET_BASE_URL || "")
   );
 
   return {
-    site: sitePayload.site || {},
+    site:
+      sitePayload.site && typeof sitePayload.site === "object" && !Array.isArray(sitePayload.site)
+        ? sitePayload.site
+        : {},
     projects
   };
 }
 
 export function normalizeProjectPayload(payload) {
+  const source = payload && typeof payload === "object" ? payload : {};
+  const mediaType = String(source.mediaType || "placeholder").trim().toLowerCase();
+  const mediaSrc = String(source.mediaSrc || "").trim();
+  const demoUrl = String(source.demoUrl || "").trim();
+  const allowedMediaTypes = new Set(["image", "video", "embed", "placeholder"]);
+
+  if (
+    !allowedMediaTypes.has(mediaType) ||
+    (mediaSrc && !(
+      mediaSrc.toLowerCase().startsWith("http://") ||
+      mediaSrc.toLowerCase().startsWith("https://") ||
+      (mediaSrc.startsWith("/") && !mediaSrc.startsWith("//"))
+    )) ||
+    (demoUrl && !(demoUrl.toLowerCase().startsWith("http://") || demoUrl.toLowerCase().startsWith("https://")))
+  ) {
+    return null;
+  }
+
   return {
-    slug: String(payload.slug || "").trim(),
-    title: String(payload.title || "").trim(),
-    kicker: String(payload.kicker || "").trim(),
-    summary: String(payload.summary || "").trim(),
-    description: String(payload.description || "").trim(),
-    tags: Array.isArray(payload.tags) ? payload.tags : [],
-    featured: payload.featured ? 1 : 0,
-    sortOrder: Number.isFinite(Number(payload.sortOrder)) ? Number(payload.sortOrder) : 0,
-    mediaType: String(payload.mediaType || "placeholder").trim(),
-    mediaSrc: String(payload.mediaSrc || "").trim(),
-    placeholder: String(payload.placeholder || "").trim(),
-    stack: Array.isArray(payload.stack) ? payload.stack : [],
-    responsibilities: Array.isArray(payload.responsibilities) ? payload.responsibilities : [],
-    systemFlow: Array.isArray(payload.systemFlow) ? payload.systemFlow : [],
-    takeawayTitle: String(payload.takeawayTitle || "").trim(),
-    takeawayBody: String(payload.takeawayBody || "").trim(),
-    codeTitle: String(payload.codeTitle || "").trim(),
-    codeExample: String(payload.codeExample || ""),
-    coverImageKey: String(payload.coverImageKey || "").trim(),
-    demoUrl: String(payload.demoUrl || "").trim(),
-    published: payload.published === false ? 0 : 1
+    slug: String(source.slug || "").trim(),
+    title: String(source.title || "").trim(),
+    kicker: String(source.kicker || "").trim(),
+    summary: String(source.summary || "").trim(),
+    description: String(source.description || "").trim(),
+    tags: Array.isArray(source.tags) ? source.tags : [],
+    featured: source.featured ? 1 : 0,
+    sortOrder: Number.isFinite(Number(source.sortOrder)) ? Number(source.sortOrder) : 0,
+    mediaType,
+    mediaSrc,
+    placeholder: String(source.placeholder || "").trim(),
+    stack: Array.isArray(source.stack) ? source.stack : [],
+    responsibilities: Array.isArray(source.responsibilities) ? source.responsibilities : [],
+    systemFlow: Array.isArray(source.systemFlow) ? source.systemFlow : [],
+    takeawayTitle: String(source.takeawayTitle || "").trim(),
+    takeawayBody: String(source.takeawayBody || "").trim(),
+    codeTitle: String(source.codeTitle || "").trim(),
+    codeExample: String(source.codeExample || ""),
+    coverImageKey: String(source.coverImageKey || "").trim(),
+    demoUrl,
+    published: source.published === false ? 0 : 1
   };
 }
 
-async function ensureProjectSchema(env) {
-  const columns = await env.DB.prepare("PRAGMA table_info(projects)").all();
-  const hasDemoUrl = (columns.results || []).some((column) => column.name === "demo_url");
+let projectSchemaReady = false;
+let projectSchemaPromise = null;
 
-  if (!hasDemoUrl) {
-    await env.DB.prepare("ALTER TABLE projects ADD COLUMN demo_url TEXT NOT NULL DEFAULT ''").run();
+async function ensureProjectSchema(env) {
+  if (projectSchemaReady) {
+    return;
+  }
+  if (!projectSchemaPromise) {
+    projectSchemaPromise = (async () => {
+      const columns = await env.DB.prepare("PRAGMA table_info(projects)").all();
+      const hasDemoUrl = (columns.results || []).some((column) => column.name === "demo_url");
+      if (!hasDemoUrl) {
+        await env.DB.prepare("ALTER TABLE projects ADD COLUMN demo_url TEXT NOT NULL DEFAULT ''").run();
+      }
+      projectSchemaReady = true;
+    })();
+  }
+  try {
+    await projectSchemaPromise;
+  } finally {
+    projectSchemaPromise = null;
   }
 }
 
 export async function upsertProject(env, payload, originalSlug = null) {
-  await ensureProjectSchema(env);
-
   const project = normalizeProjectPayload(payload);
+  if (!project) {
+    return json({ error: "Invalid project payload" }, { status: 400 });
+  }
 
   if (!project.slug || !project.title || !project.summary) {
     return json(
@@ -174,6 +207,8 @@ export async function upsertProject(env, payload, originalSlug = null) {
       { status: 400 }
     );
   }
+
+  await ensureProjectSchema(env);
 
   await env.DB.prepare(
     `INSERT INTO projects (

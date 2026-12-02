@@ -1,4 +1,5 @@
-import { json, projectFromRow, requireAdmin } from "../../_lib/portfolio.js";
+import { json, projectFromRow } from "../../_lib/portfolio.js";
+import { requireAdmin } from "../../_lib/auth.js";
 
 function normalizeSlugs(value) {
   if (!Array.isArray(value)) {
@@ -10,7 +11,7 @@ function normalizeSlugs(value) {
     .filter(Boolean);
 }
 
-export async function onRequestPut(context) {
+export async function onRequestPost(context) {
   const unauthorized = await requireAdmin(context.request, context.env);
   if (unauthorized) {
     return unauthorized;
