@@ -2,7 +2,6 @@
   "version": 1,
   "include": [
     "/project.html",
-    "/api/admin/*",
     "/api/*"
   ],
   "exclude": []
