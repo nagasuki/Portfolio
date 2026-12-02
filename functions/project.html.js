@@ -1,0 +1,205 @@
+import { projectFromRow } from "./api/_lib/portfolio.js";
+
+const SITE_ORIGIN = "https://portfolio.18082542.xyz";
+const EXPECTED_TITLE = "Project Case Study | Nagasuki";
+const MAX_DESCRIPTION_LENGTH = 155;
+
+function escapeHtmlAttribute(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function makeDescription(project) {
+  const summary = String(project.summary || "").replace(/\s+/g, " ").trim();
+  const source = summary || project.description || "";
+  const collapsed = String(source).replace(/\s+/g, " ").trim();
+  if (collapsed.length <= MAX_DESCRIPTION_LENGTH) {
+    return collapsed;
+  }
+
+  const prefix = collapsed.slice(0, MAX_DESCRIPTION_LENGTH);
+  const lastSpace = prefix.lastIndexOf(" ");
+  return (lastSpace > 0 ? prefix.slice(0, lastSpace) : prefix).trimEnd();
+}
+
+function makeAbsoluteImageUrl(coverImage) {
+  const image = String(coverImage || "").trim();
+  if (!image) {
+    return `${SITE_ORIGIN}/assets/og.png`;
+  }
+  if (/^https?:\/\//i.test(image)) {
+    return image;
+  }
+  if (image.startsWith("/")) {
+    return `${SITE_ORIGIN}${image}`;
+  }
+  return `${SITE_ORIGIN}/${image}`;
+}
+
+function readAttribute(tag, attributeName) {
+  const expression = new RegExp(
+    `(?:^|\\s)${attributeName}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
+    "i"
+  );
+  const match = tag.match(expression);
+  return match ? (match[1] ?? match[2] ?? match[3] ?? "") : "";
+}
+
+function countMatches(text, expression) {
+  return [...text.matchAll(expression)].length;
+}
+
+function hasSafeInjectionMarkers(response, html) {
+  if (response.status !== 200 || !/text\/html\b/i.test(response.headers.get("content-type") || "")) {
+    return false;
+  }
+
+  const openingHeads = countMatches(html, /<head\b[^>]*>/gi);
+  const closingHeads = countMatches(html, /<\/head\s*>/gi);
+  const titleTags = countMatches(html, /<title\b[^>]*>/gi);
+  const expectedTitles = countMatches(
+    html,
+    /<title\b[^>]*>\s*Project Case Study \| Nagasuki\s*<\/title\s*>/gi
+  );
+
+  return openingHeads === 1 && closingHeads === 1 && titleTags === 1 && expectedTitles === 1;
+}
+
+function removeSeoTags(html, { published }) {
+  const names = published
+    ? new Set([
+        "description",
+        "robots",
+        "twitter:card",
+        "twitter:title",
+        "twitter:description",
+        "twitter:image"
+      ])
+    : new Set(["robots"]);
+  const properties = published
+    ? new Set([
+        "og:type",
+        "og:site_name",
+        "og:title",
+        "og:description",
+        "og:url",
+        "og:image"
+      ])
+    : new Set();
+
+  const withoutMeta = html.replace(/<meta\b[^>]*>/gi, (tag) => {
+    const name = readAttribute(tag, "name").toLowerCase();
+    const property = readAttribute(tag, "property").toLowerCase();
+    return names.has(name) || properties.has(property) ? "" : tag;
+  });
+
+  if (!published) {
+    return withoutMeta;
+  }
+
+  return withoutMeta.replace(/<link\b[^>]*>/gi, (tag) => {
+    const rel = readAttribute(tag, "rel").toLowerCase().split(/\s+/);
+    return rel.includes("canonical") ? "" : tag;
+  });
+}
+
+function buildProjectMetadata(project, slug) {
+  const title = `${String(project.title || "").trim()} | Case Study`;
+  const description = makeDescription(project);
+  const canonical = `${SITE_ORIGIN}/project.html?slug=${encodeURIComponent(slug)}`;
+  const image = makeAbsoluteImageUrl(project.coverImage);
+  const escapedTitle = escapeHtmlAttribute(title);
+  const escapedDescription = escapeHtmlAttribute(description);
+  const escapedCanonical = escapeHtmlAttribute(canonical);
+  const escapedImage = escapeHtmlAttribute(image);
+  const escapedSiteName = escapeHtmlAttribute("Nagasuki / GAME DEVELOPER");
+
+  return {
+    title,
+    markup: [
+      `<meta name="description" content="${escapedDescription}">`,
+      `<link rel="canonical" href="${escapedCanonical}">`,
+      `<meta property="og:type" content="article">`,
+      `<meta property="og:site_name" content="${escapedSiteName}">`,
+      `<meta property="og:title" content="${escapedTitle}">`,
+      `<meta property="og:description" content="${escapedDescription}">`,
+      `<meta property="og:url" content="${escapedCanonical}">`,
+      `<meta property="og:image" content="${escapedImage}">`,
+      `<meta name="twitter:card" content="summary_large_image">`,
+      `<meta name="twitter:title" content="${escapedTitle}">`,
+      `<meta name="twitter:description" content="${escapedDescription}">`,
+      `<meta name="twitter:image" content="${escapedImage}">`
+    ].join("\n  ")
+  };
+}
+
+function withUpdatedHtmlHeaders(originalResponse, html) {
+  const headers = new Headers(originalResponse.headers);
+  headers.set("content-type", "text/html; charset=utf-8");
+  headers.set("cache-control", "public, max-age=0, must-revalidate");
+  return new Response(html, {
+    status: originalResponse.status,
+    headers
+  });
+}
+
+export async function onRequestGet(context) {
+  let originalResponse;
+  try {
+    originalResponse = await context.next();
+    if (!originalResponse) {
+      return new Response(null, { status: 502 });
+    }
+
+    const slug = new URL(context.request.url).searchParams.get("slug");
+    if (!slug || !slug.trim()) {
+      return originalResponse;
+    }
+
+    const html = await originalResponse.clone().text();
+    if (!hasSafeInjectionMarkers(originalResponse, html)) {
+      return originalResponse;
+    }
+
+    const row = await context.env.DB.prepare(
+      "SELECT * FROM projects WHERE slug = ? AND published = 1"
+    )
+      .bind(slug)
+      .first();
+
+    const headClosingTag = /<\/head\s*>/i;
+    if (!row) {
+      const robotsTag = '<meta name="robots" content="noindex,follow">';
+      const withoutSeoTags = removeSeoTags(html, { published: false });
+      const noindexHtml = withoutSeoTags.replace(headClosingTag, `${robotsTag}\n</head>`);
+      return withUpdatedHtmlHeaders(originalResponse, noindexHtml);
+    }
+
+    const project = projectFromRow(row, context.env.ASSET_BASE_URL || "");
+    if (!project || !String(project.title || "").trim()) {
+      return originalResponse;
+    }
+
+    const metadata = buildProjectMetadata(project, slug);
+    const replacedTitle = html.replace(
+      /<title\b[^>]*>\s*Project Case Study \| Nagasuki\s*<\/title\s*>/i,
+      `<title>${escapeHtmlAttribute(metadata.title)}</title>`
+    );
+    const cleanedHtml = removeSeoTags(replacedTitle, { published: true });
+    const updatedHtml = cleanedHtml.replace(
+      headClosingTag,
+      `${metadata.markup}\n</head>`
+    );
+
+    return withUpdatedHtmlHeaders(originalResponse, updatedHtml);
+  } catch {
+    if (originalResponse) {
+      return originalResponse;
+    }
+    return new Response(null, { status: 502 });
+  }
+}
