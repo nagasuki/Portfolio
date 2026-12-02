@@ -1,0 +1,41 @@
+# Cloudflare Pages asset upload filter.
+#
+# `wrangler pages deploy .` uploads everything in the output directory, and the
+# previous deployment served /.gitignore and /.dev.vars.example publicly — so
+# repository plumbing and any local secret file become world-readable unless
+# they are listed here.
+#
+# Never list site assets in this file: index.html, project.html, 404.html,
+# style.css, script.js, project.js, robots.txt, sitemap.xml, _headers,
+# data/site.json (the offline fallback), assets/, admin.html and admin.js are
+# all required by the running site.
+
+# version control and editor metadata
+.git/
+.gitattributes
+.gitignore
+.assetsignore
+
+# local tooling state (contains a local D1/R2 snapshot)
+.wrangler/
+
+# secrets — a local .dev.vars holds real tokens and must never be uploaded
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+
+# dependencies
+node_modules/
+
+# repository plumbing that is not part of the site
+README.md
+*.md
+package.json
+package-lock.json
+wrangler.toml
+scripts/
+migrations/
+
+# local review harness and optimised media staging (kept outside the repo too)
+_review/
