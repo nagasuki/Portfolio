@@ -3,7 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Project Case Study</title>
+  <title>Project Case Study | Nagasuki</title>
+  <meta name="description" content="Explore a project case study by Tiyanon Sahasukee, a gameplay programmer focused on responsive controls and scalable systems.">
+  <link rel="canonical" href="https://portfolio.18082542.xyz/project.html">
+  <meta name="robots" content="index,follow">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Nagasuki / GAME DEVELOPER">
+  <meta property="og:title" content="Project Case Study | Nagasuki">
+  <meta property="og:description" content="Explore a project case study by Tiyanon Sahasukee, a gameplay programmer focused on responsive controls and scalable systems.">
+  <meta property="og:url" content="https://portfolio.18082542.xyz/project.html">
+  <meta property="og:image" content="https://portfolio.18082542.xyz/assets/og.png">
+  <meta property="og:image:alt" content="Nagasuki / GAME DEVELOPER — Tiyanon Sahasukee portfolio">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Project Case Study | Nagasuki">
+  <meta name="twitter:description" content="Explore a project case study by Tiyanon Sahasukee, a gameplay programmer focused on responsive controls and scalable systems.">
+  <meta name="twitter:image" content="https://portfolio.18082542.xyz/assets/og.png">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" sizes="180x180">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -17,7 +34,12 @@
 
   <header class="site-header">
     <a class="brand" href="index.html#top">Nagasuki / GAME DEVELOPER</a>
-    <nav class="site-nav">
+    <button class="nav-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="Open navigation">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </button>
+    <nav class="site-nav" id="primary-navigation" aria-label="Primary navigation">
       <a href="index.html#about">&lt;/About Me&gt;</a>
       <a href="index.html#featured">&lt;/Project&gt;</a>
       <a href="index.html#skills">&lt;/Skill&gt;</a>
@@ -31,8 +53,8 @@
       <article class="detail-hero-card">
         <div class="detail-hero-copy">
           <p class="eyebrow" id="project-kicker">Case Study</p>
-          <h1 id="project-title">Loading project...</h1>
-          <p class="hero-text" id="project-description"></p>
+          <h1 id="project-title">Project case study</h1>
+          <p class="hero-text" id="project-description">Project details are loading. If they are unavailable, return to the portfolio and try again.</p>
           <ul class="detail-stack" id="project-stack"></ul>
           <div class="showcase-actions" id="project-actions"></div>
         </div>
@@ -59,6 +81,14 @@
         <p class="eyebrow">Key Takeaway</p>
         <h2 id="project-takeaway-title"></h2>
         <p id="project-takeaway-body"></p>
+      </article>
+    </section>
+
+    <section class="detail-grid detail-grid-single" id="project-code-section" hidden>
+      <article class="code-block">
+        <p class="eyebrow">Code Example</p>
+        <h2 id="project-code-title"></h2>
+        <pre><code id="project-code-example"></code></pre>
       </article>
     </section>
   </main>

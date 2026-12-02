@@ -1,3 +1,53 @@
+document.documentElement.classList.add("js-started");
+
+function initializeNavigation() {
+  const toggle = document.querySelector(".nav-toggle");
+  const nav = document.querySelector(".site-nav");
+  const header = document.querySelector(".site-header");
+  if (!toggle || !nav || !header) {
+    return;
+  }
+
+  const mobileQuery = window.matchMedia("(max-width: 720px)");
+  let isOpen = false;
+
+  const setOpen = (open, restoreFocus = false) => {
+    isOpen = open && mobileQuery.matches;
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+    nav.classList.toggle("is-open", isOpen);
+    if (mobileQuery.matches) {
+      nav.setAttribute("aria-hidden", String(!isOpen));
+    } else {
+      nav.removeAttribute("aria-hidden");
+    }
+    if (!isOpen && restoreFocus) {
+      requestAnimationFrame(() => toggle.focus({ preventScroll: true }));
+    }
+  };
+
+  toggle.addEventListener("click", () => setOpen(!isOpen));
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) {
+      setOpen(false);
+    }
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (isOpen && !header.contains(event.target)) {
+      setOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isOpen) {
+      setOpen(false, true);
+    }
+  });
+  mobileQuery.addEventListener("change", () => setOpen(false));
+
+  setOpen(false);
+  document.documentElement.classList.add("menu-ready");
+}
+
 function escapeHtml(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -39,6 +89,46 @@ function setText(id, value) {
   }
 }
 
+function setProjectMetadata(title, description, canonicalUrl, imageUrl = "/assets/og.png") {
+  const normalizedDescription = String(description || "Project case study by Tiyanon Sahasukee.")
+    .replace(/\s+/g, " ")
+    .trim();
+  const descriptionLimit = 152;
+  const descriptionCut = normalizedDescription.slice(0, descriptionLimit + 1);
+  const lastWordBoundary = descriptionCut.lastIndexOf(" ");
+  const cleanDescription = normalizedDescription.length > descriptionLimit
+    ? descriptionCut.slice(0, lastWordBoundary > 0 ? lastWordBoundary : descriptionLimit).trimEnd()
+    : normalizedDescription;
+  const safeImage = (() => {
+    try {
+      const url = new URL(imageUrl, window.location.origin);
+      return ["http:", "https:"].includes(url.protocol) ? url.href : `${window.location.origin}/assets/og.png`;
+    } catch {
+      return `${window.location.origin}/assets/og.png`;
+    }
+  })();
+
+  document.title = `${title} | Case Study`;
+  const canonical = document.querySelector('link[rel="canonical"]');
+  const descriptionMeta = document.querySelector('meta[name="description"]');
+  if (canonical) canonical.href = canonicalUrl;
+  if (descriptionMeta) descriptionMeta.content = cleanDescription;
+
+  const values = {
+    "og:title": `${title} | Case Study`,
+    "og:description": cleanDescription,
+    "og:url": canonicalUrl,
+    "og:image": safeImage,
+    "twitter:title": `${title} | Case Study`,
+    "twitter:description": cleanDescription,
+    "twitter:image": safeImage
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    const meta = document.querySelector(`meta[property="${key}"], meta[name="${key}"]`);
+    if (meta) meta.content = value;
+  });
+}
+
 function renderList(id, items) {
   const element = document.getElementById(id);
   if (!element) {
@@ -48,6 +138,24 @@ function renderList(id, items) {
   element.innerHTML = (items || [])
     .map((item) => `<li>${escapeHtml(item)}</li>`)
     .join("");
+}
+
+function renderCodeExample(project) {
+  const section = document.getElementById("project-code-section");
+  const title = document.getElementById("project-code-title");
+  const code = document.getElementById("project-code-example");
+  if (!section || !title || !code) {
+    return;
+  }
+
+  if (!project.codeExample) {
+    section.hidden = true;
+    return;
+  }
+
+  title.textContent = project.codeTitle || "Implementation example";
+  code.textContent = project.codeExample;
+  section.hidden = false;
 }
 
 function trackAnalyticsEvent(event) {
@@ -90,7 +198,7 @@ function renderMedia(project) {
     return;
   }
 
-  container.classList.remove("is-video");
+  container.classList.remove("is-video", "is-placeholder");
 
   if (project.mediaType === "video" && project.mediaSrc) {
     container.classList.add("is-video");
@@ -121,6 +229,7 @@ function renderMedia(project) {
         src="${escapeHtml(project.coverImage || project.mediaSrc)}"
         alt="${escapeHtml(project.title)}"
         class="showcase-cover-image"
+        width="1200" height="675" loading="eager" fetchpriority="high" decoding="async"
       >
     `;
     return;
@@ -132,21 +241,24 @@ function renderMedia(project) {
         src="${escapeHtml(project.coverImage)}"
         alt="${escapeHtml(project.title)}"
         class="showcase-cover-image"
+        width="1200" height="675" loading="eager" fetchpriority="high" decoding="async"
       >
     `;
     return;
   }
 
+  container.classList.add("is-placeholder");
   container.innerHTML = `
     <div class="placeholder-content">
-      <span class="placeholder-label">${escapeHtml(project.placeholder || "Project Media")}</span>
-      <h2 class="placeholder-title">${escapeHtml(project.title)}</h2>
-      <p class="placeholder-caption">${escapeHtml(project.kicker)}</p>
+      <span class="placeholder-label">Project media</span>
+      <p class="placeholder-caption">Project media is not available yet.</p>
     </div>
   `;
 }
 
 async function bootstrap() {
+  initializeNavigation();
+
   const params = new URLSearchParams(window.location.search);
   const slug = params.get("slug");
 
@@ -155,16 +267,20 @@ async function bootstrap() {
   }
 
   const project = await fetchProject(slug);
+  const canonicalUrl = `${window.location.origin}/project.html?slug=${encodeURIComponent(project.slug)}`;
+  const description = project.summary || project.description || "Project case study by Tiyanon Sahasukee.";
+  const metadataImage = project.coverImage || (project.mediaType === "image" ? project.mediaSrc : "/assets/og.png");
 
-  document.title = `${project.title} | Case Study`;
+  setProjectMetadata(project.title, description, canonicalUrl, metadataImage);
   setText("project-kicker", `Case Study / ${project.kicker}`);
   setText("project-title", project.title);
-  setText("project-description", project.description);
+  setText("project-description", project.description || project.summary);
   setText("project-takeaway-title", project.takeawayTitle);
   setText("project-takeaway-body", project.takeawayBody);
   renderList("project-stack", project.stack);
   renderList("project-responsibilities", project.responsibilities);
   renderList("project-system-flow", project.systemFlow);
+  renderCodeExample(project);
   renderActions(project);
   renderMedia(project);
   trackAnalyticsEvent({
@@ -176,9 +292,17 @@ async function bootstrap() {
 
 bootstrap().catch((error) => {
   console.error(error);
+  const robotsMeta = document.querySelector('meta[name="robots"]');
+  if (robotsMeta) robotsMeta.content = "noindex,follow";
+  setProjectMetadata(
+    "Project not found",
+    "This case study is unavailable. Return to the portfolio to explore the available projects.",
+    `${window.location.origin}/project.html`
+  );
+  setText("project-kicker", "Case Study");
   setText("project-title", "Project not found");
   setText(
     "project-description",
-    "This case study could not be loaded. Check that the slug exists in your database."
+    "This case study is unavailable. Return to the portfolio to explore the available projects."
   );
 });

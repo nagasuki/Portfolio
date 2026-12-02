@@ -1,5 +1,55 @@
 const fallbackDataUrl = "./data/site.json";
 
+document.documentElement.classList.add("js-started");
+
+function initializeNavigation() {
+  const toggle = document.querySelector(".nav-toggle");
+  const nav = document.querySelector(".site-nav");
+  const header = document.querySelector(".site-header");
+  if (!toggle || !nav || !header) {
+    return;
+  }
+
+  const mobileQuery = window.matchMedia("(max-width: 720px)");
+  let isOpen = false;
+
+  const setOpen = (open, restoreFocus = false) => {
+    isOpen = open && mobileQuery.matches;
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+    nav.classList.toggle("is-open", isOpen);
+    if (mobileQuery.matches) {
+      nav.setAttribute("aria-hidden", String(!isOpen));
+    } else {
+      nav.removeAttribute("aria-hidden");
+    }
+    if (!isOpen && restoreFocus) {
+      requestAnimationFrame(() => toggle.focus({ preventScroll: true }));
+    }
+  };
+
+  toggle.addEventListener("click", () => setOpen(!isOpen));
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) {
+      setOpen(false);
+    }
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (isOpen && !header.contains(event.target)) {
+      setOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isOpen) {
+      setOpen(false, true);
+    }
+  });
+  mobileQuery.addEventListener("change", () => setOpen(false));
+
+  setOpen(false);
+  document.documentElement.classList.add("menu-ready");
+}
+
 async function fetchPortfolio() {
   try {
     const response = await fetch("/api/portfolio");
@@ -50,6 +100,16 @@ function setImage(id, src, alt) {
   }
 }
 
+function renderImageTag(src, alt, className) {
+  return `
+    <img
+      src="${escapeHtml(src)}"
+      alt="${escapeHtml(alt || "")}" class="${className}"
+      width="1200" height="675" loading="lazy" decoding="async" sizes="(max-width: 720px) 100vw, 50vw"
+    >
+  `;
+}
+
 function previewVideoSrc(src) {
   if (!src || src.includes("#")) {
     return src;
@@ -88,9 +148,7 @@ function renderProjectOverlayPreview(item, media = "") {
     <a class="showcase-video-link" href="${caseStudyUrl}" aria-label="Open ${escapeHtml(item.title)} case study">
       ${media}
       <span class="showcase-video-panel" aria-hidden="true">
-        <span class="placeholder-label">${escapeHtml(item.title)}</span>
-        <span class="showcase-video-title">${escapeHtml(item.title)}</span>
-        <span class="showcase-video-caption">${escapeHtml(item.kicker)}</span>
+        <span class="showcase-video-open">View case study</span>
       </span>
     </a>
   `;
@@ -99,15 +157,9 @@ function renderProjectOverlayPreview(item, media = "") {
 function renderProjectMediaPreview(item) {
   if (item.mediaType === "video" && item.mediaSrc) {
     const thumbnail = item.coverImage
-      ? `
-        <img
-          src="${escapeHtml(item.coverImage)}"
-          alt="${escapeHtml(item.title)}"
-          class="showcase-video-thumbnail"
-        >
-      `
+      ? renderImageTag(item.coverImage, item.title, "showcase-video-thumbnail")
       : `
-        <video class="showcase-video-thumbnail" muted playsinline preload="metadata">
+        <video class="showcase-video-thumbnail" muted playsinline preload="none" aria-hidden="true">
           <source src="${escapeHtml(previewVideoSrc(item.mediaSrc))}">
         </video>
       `;
@@ -117,44 +169,25 @@ function renderProjectMediaPreview(item) {
 
   if (item.mediaType === "embed" && item.mediaSrc) {
     const thumbnail = item.coverImage
-      ? `
-        <img
-          src="${escapeHtml(item.coverImage)}"
-          alt="${escapeHtml(item.title)}"
-          class="showcase-video-thumbnail"
-        >
-      `
+      ? renderImageTag(item.coverImage, item.title, "showcase-video-thumbnail")
       : "";
 
     return renderProjectOverlayPreview(item, thumbnail);
   }
 
   if (item.mediaType === "image" && (item.coverImage || item.mediaSrc)) {
-    return `
-      <img
-        src="${escapeHtml(item.coverImage || item.mediaSrc)}"
-        alt="${escapeHtml(item.title)}"
-        class="showcase-cover-image"
-      >
-    `;
+    return renderImageTag(item.coverImage || item.mediaSrc, item.title, "showcase-cover-image");
   }
 
   if (item.coverImage) {
-    return `
-      <img
-        src="${escapeHtml(item.coverImage)}"
-        alt="${escapeHtml(item.title)}"
-        class="showcase-cover-image"
-      >
-    `;
+    return renderImageTag(item.coverImage, item.title, "showcase-cover-image");
   }
 
   return `
-    <div class="showcase-placeholder">
+    <div class="showcase-placeholder" aria-label="Project media unavailable">
       <div class="placeholder-content">
-        <span class="placeholder-label">${escapeHtml(item.placeholder)}</span>
-        <h3 class="placeholder-title">${escapeHtml(item.title)}</h3>
-        <p class="placeholder-caption">${escapeHtml(item.kicker)}</p>
+        <span class="placeholder-label">Project media</span>
+        <p class="placeholder-caption">Project media is not available yet.</p>
       </div>
     </div>
   `;
@@ -267,7 +300,7 @@ function renderFeaturedProjects(projects) {
 
       return `
         <article class="showcase-card">
-          <div class="showcase-media">
+          <div class="showcase-media${!item.coverImage && item.mediaType === "placeholder" ? " is-placeholder" : ""}">
             ${media}
           </div>
           <div class="showcase-info">
@@ -286,42 +319,63 @@ function renderFeaturedProjects(projects) {
     .join("");
 }
 
+let revealObserver;
+
 function initializeRevealObserver() {
   const revealItems = document.querySelectorAll(".reveal");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (!("IntersectionObserver" in window)) {
+  if (reduceMotion || !("IntersectionObserver" in window)) {
+    document.documentElement.classList.remove("reveal-ready");
     revealItems.forEach((item) => item.classList.add("is-visible"));
     return;
   }
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
+  if (!revealObserver) {
+    try {
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        },
+        {
+          threshold: 0.18,
+          rootMargin: "0px 0px -40px 0px"
         }
-      });
-    },
-    {
-      threshold: 0.18,
-      rootMargin: "0px 0px -40px 0px"
+      );
+    } catch {
+      document.documentElement.classList.remove("reveal-ready");
+      revealItems.forEach((item) => item.classList.add("is-visible"));
+      return;
     }
-  );
+  }
 
-  revealItems.forEach((item) => observer.observe(item));
+  revealItems.forEach((item) => {
+    if (!item.classList.contains("is-visible")) {
+      revealObserver.observe(item);
+    }
+  });
+
+  // Apply the hidden state only after the observer is live; if JS fails earlier,
+  // content remains visible through the stylesheet's default state.
+  document.documentElement.classList.add("reveal-ready");
 
   window.setTimeout(() => {
-    revealItems.forEach((item) => {
-      if (!item.classList.contains("is-visible")) {
-        item.classList.add("is-visible");
-        observer.unobserve(item);
-      }
+    document.querySelectorAll(".reveal:not(.is-visible)").forEach((item) => {
+      item.classList.add("is-visible");
+      revealObserver?.unobserve(item);
     });
-  }, 900);
+  }, 3000);
 }
 
 async function bootstrap() {
+  initializeNavigation();
+  initializeRevealObserver();
+
   const data = await fetchPortfolio();
   renderSite(data.site || {});
   renderFeaturedProjects(data.projects || []);
@@ -331,4 +385,8 @@ async function bootstrap() {
 
 bootstrap().catch((error) => {
   console.error(error);
+  const description = document.getElementById("hero-description");
+  if (description && !description.textContent.trim()) {
+    description.textContent = "Portfolio details are temporarily unavailable. Please refresh to try again.";
+  }
 });
