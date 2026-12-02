@@ -200,9 +200,18 @@ export async function onRequest(context) {
     return context.next();
   }
 
-  if (context.request.method !== "GET" || pathname !== "/project.html") {
-    return context.next();
-  }
+  const isProjectHtml = context.request.method === "GET" && pathname === "/project.html";
+  const response = isProjectHtml ? await renderProjectHtml(context) : await context.next();
 
-  return renderProjectHtml(context);
+  // Deployment marker: `x-mw: project` means the middleware handled the request,
+  // `x-mw: pass` means it ran but forwarded. A response with no header at all
+  // never reached the middleware, which is how Pages behaves for paths that a
+  // static asset already answers.
+  const headers = new Headers(response.headers);
+  headers.set("x-mw", isProjectHtml ? "project" : "pass");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
