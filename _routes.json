@@ -1,8 +1,18 @@
 {
   "version": 1,
   "include": [
-    "/project.html",
-    "/api/*"
+    "/*"
   ],
-  "exclude": []
+  "exclude": [
+    "/assets/*",
+    "/style.css",
+    "/script.js",
+    "/project.js",
+    "/admin.js",
+    "/admin.html",
+    "/404.html",
+    "/robots.txt",
+    "/sitemap.xml",
+    "/data/*"
+  ]
 }
