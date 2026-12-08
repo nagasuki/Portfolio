@@ -48,8 +48,42 @@
             </div>
             <button id="refresh-analytics" class="button button-secondary" type="button">Refresh</button>
           </div>
-          <div id="analytics-summary" class="analytics-summary"></div>
-          <div id="analytics-projects" class="analytics-projects"></div>
+          <div class="analytics-toolbar">
+            <div class="analytics-ranges" role="group" aria-label="Analytics date range">
+              <button class="analytics-range" type="button" data-analytics-range="1d" aria-pressed="false">Last 1 Day</button>
+              <button class="analytics-range is-active" type="button" data-analytics-range="7d" aria-pressed="true">Last 7 Days</button>
+              <button class="analytics-range" type="button" data-analytics-range="30d" aria-pressed="false">Last 30 Days</button>
+              <button class="analytics-range" type="button" data-analytics-range="custom" aria-pressed="false">Custom</button>
+            </div>
+            <form id="analytics-custom" class="analytics-custom" hidden>
+              <label>From <input id="analytics-from" type="date"></label>
+              <label>To <input id="analytics-to" type="date"></label>
+              <button class="button button-secondary" type="submit">Apply</button>
+            </form>
+          </div>
+
+          <div class="analytics-group">
+            <p class="analytics-group-label">All time</p>
+            <div id="analytics-summary" class="analytics-summary"></div>
+          </div>
+
+          <div class="analytics-group">
+            <p class="analytics-group-label">Selected range &middot; <span id="analytics-range-label">Last 7 Days</span></p>
+            <div id="analytics-range-summary" class="analytics-summary"></div>
+          </div>
+
+          <div class="analytics-group">
+            <p class="analytics-group-label">Daily views</p>
+            <div id="analytics-chart" class="analytics-chart"></div>
+            <div id="analytics-axis" class="analytics-axis"></div>
+            <div id="analytics-days" class="analytics-days"></div>
+            <p id="analytics-note" class="analytics-note"></p>
+          </div>
+
+          <div class="analytics-group">
+            <p class="analytics-group-label">Projects</p>
+            <div id="analytics-projects" class="analytics-projects"></div>
+          </div>
         </section>
 
         <section class="card admin-panel">

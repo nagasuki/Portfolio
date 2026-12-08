@@ -3,6 +3,8 @@ const state = {
   site: null,
   projects: [],
   analytics: null,
+  analyticsRange: { preset: "7d", from: "", to: "" },
+  analyticsLoading: false,
   selectedSlug: null,
   draggingSlug: null,
   isReordering: false
@@ -49,7 +51,7 @@ function formatCount(value) {
 }
 
 function projectViewCount(slug) {
-  const project = state.analytics?.projectViews?.find((item) => item.slug === slug);
+  const project = state.analytics?.selected?.projects?.find((item) => item.slug === slug);
   return project?.count || 0;
 }
 
@@ -192,41 +194,259 @@ function renderProjectList() {
   });
 }
 
-function renderAnalytics() {
-  const summary = document.getElementById("analytics-summary");
-  const projects = document.getElementById("analytics-projects");
-  if (!summary || !projects) {
+function formatDay(day) {
+  const value = String(day || "");
+  if (!value) {
+    return "";
+  }
+
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+
+  // A day key is already a calendar date, so it is formatted in UTC; formatting
+  // it in the browser's zone would shift it a day back west of UTC.
+  return parsed.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC"
+  });
+}
+
+function formatRangeLabel(range) {
+  if (!range?.from || !range?.to) {
+    return "Selected range";
+  }
+
+  if (range.from === range.to) {
+    return formatDay(range.from);
+  }
+
+  const days = Number(range.days) || 0;
+  return `${formatDay(range.from)} - ${formatDay(range.to)} (${days} day${days === 1 ? "" : "s"})`;
+}
+
+function analyticsStat(label, value) {
+  const display = value === null || value === undefined ? "&mdash;" : formatCount(value);
+  return `
+    <article class="analytics-stat">
+      <span>${escapeHtml(label)}</span>
+      <strong>${display}</strong>
+    </article>
+  `;
+}
+
+function renderRangeControls() {
+  const preset = state.analyticsRange.preset;
+
+  document.querySelectorAll("[data-analytics-range]").forEach((button) => {
+    const active = button.dataset.analyticsRange === preset;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+    button.disabled = state.analyticsLoading;
+  });
+
+  const form = document.getElementById("analytics-custom");
+  if (!form) {
     return;
   }
 
-  const analytics = state.analytics || {
-    siteViews: 0,
-    totalProjectViews: 0,
-    projectViews: []
-  };
+  form.hidden = preset !== "custom";
 
-  summary.innerHTML = `
-    <article class="analytics-stat">
-      <span>Homepage views</span>
-      <strong>${formatCount(analytics.siteViews)}</strong>
-    </article>
-    <article class="analytics-stat">
-      <span>Project views</span>
-      <strong>${formatCount(analytics.totalProjectViews)}</strong>
-    </article>
+  const today = state.analytics?.today || "";
+  [
+    [document.getElementById("analytics-from"), state.analyticsRange.from],
+    [document.getElementById("analytics-to"), state.analyticsRange.to]
+  ].forEach(([input, value]) => {
+    if (!input) {
+      return;
+    }
+    if (today) {
+      input.max = today;
+    }
+    input.disabled = state.analyticsLoading;
+    // Do not overwrite what the user is currently typing.
+    if (document.activeElement !== input) {
+      input.value = value || "";
+    }
+  });
+}
+
+function renderDailyChart(daily = []) {
+  const chart = document.getElementById("analytics-chart");
+  const axis = document.getElementById("analytics-axis");
+  if (!chart) {
+    return;
+  }
+
+  if (daily.length === 0) {
+    chart.innerHTML = "";
+    if (axis) {
+      axis.innerHTML = "";
+    }
+    return;
+  }
+
+  const peak = Math.max(1, ...daily.map((entry) => entry.totalViews));
+
+  chart.innerHTML = daily
+    .map((entry) => {
+      const ratio = Math.round((entry.totalViews / peak) * 100);
+      return `
+        <div class="analytics-bar" title="${escapeHtml(entry.day)} &middot; ${formatCount(entry.totalViews)} views" data-height="${ratio}">
+          <span class="analytics-bar-fill"></span>
+        </div>
+      `;
+    })
+    .join("");
+
+  // Heights are applied through the CSSOM. The site CSP has no 'unsafe-inline'
+  // for styles, so a `style="height:..."` attribute in the markup is dropped.
+  chart.querySelectorAll(".analytics-bar").forEach((bar) => {
+    const fill = bar.firstElementChild;
+    if (!fill) {
+      return;
+    }
+    const ratio = Number(bar.dataset.height) || 0;
+    fill.style.height = `${ratio === 0 ? 2 : Math.max(4, ratio)}%`;
+  });
+
+  if (axis) {
+    const first = daily[0].day;
+    const last = daily[daily.length - 1].day;
+    const middle = daily[Math.floor((daily.length - 1) / 2)].day;
+    axis.innerHTML =
+      first === last
+        ? `<span>${escapeHtml(formatDay(first))}</span>`
+        : `<span>${escapeHtml(formatDay(first))}</span><span>${escapeHtml(formatDay(middle))}</span><span>${escapeHtml(formatDay(last))}</span>`;
+  }
+}
+
+function renderDailyTable(daily = []) {
+  const container = document.getElementById("analytics-days");
+  if (!container) {
+    return;
+  }
+
+  if (daily.length === 0) {
+    container.innerHTML = `<p class="analytics-empty">No daily data in this range.</p>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="analytics-days-head">
+      <span>Day</span><span>Homepage</span><span>Projects</span><span>Total</span>
+    </div>
+    ${[...daily]
+      .reverse()
+      .map(
+        (entry) => `
+      <div class="analytics-days-row">
+        <span>${escapeHtml(formatDay(entry.day))}</span>
+        <span>${formatCount(entry.siteViews)}</span>
+        <span>${formatCount(entry.projectViews)}</span>
+        <b>${formatCount(entry.totalViews)}</b>
+      </div>
+    `
+      )
+      .join("")}
   `;
+}
 
-  projects.innerHTML = (analytics.projectViews || [])
-    .map((project) => `
+function renderProjectAnalytics(data) {
+  const container = document.getElementById("analytics-projects");
+  if (!container) {
+    return;
+  }
+
+  const projects = data?.allTime?.projects || [];
+  if (projects.length === 0) {
+    container.innerHTML = `<p class="analytics-empty">No published projects yet.</p>`;
+    return;
+  }
+
+  const rangeCounts = new Map(
+    (data?.selected?.projects || []).map((project) => [project.slug, project.count])
+  );
+
+  container.innerHTML = `
+    <div class="analytics-projects-head">
+      <span>Project</span><span>In range</span><span>All time</span>
+    </div>
+    ${projects
+      .map(
+        (project) => `
       <article class="analytics-project-row">
         <div>
           <strong>${escapeHtml(project.title)}</strong>
           <span>${escapeHtml(project.slug)}</span>
         </div>
-        <b>${formatCount(project.count)}</b>
+        <b>${formatCount(rangeCounts.get(project.slug) || 0)}</b>
+        <b class="analytics-alltime-value">${formatCount(project.count)}</b>
       </article>
-    `)
-    .join("");
+    `
+      )
+      .join("")}
+  `;
+}
+
+function renderAnalytics() {
+  const summary = document.getElementById("analytics-summary");
+  const rangeSummary = document.getElementById("analytics-range-summary");
+  if (!summary || !rangeSummary) {
+    return;
+  }
+
+  const data = state.analytics;
+  const allTime = data?.allTime || {};
+  const selected = data?.selected || {};
+
+  summary.innerHTML =
+    analyticsStat("Homepage views", data ? allTime.siteViews : null) +
+    analyticsStat("Project views", data ? allTime.projectViews : null) +
+    analyticsStat("Total views", data ? allTime.totalViews : null);
+
+  rangeSummary.innerHTML =
+    analyticsStat("Homepage views", data ? selected.siteViews : null) +
+    analyticsStat("Project views", data ? selected.projectViews : null) +
+    analyticsStat("Total views", data ? selected.totalViews : null);
+
+  const rangeLabel = document.getElementById("analytics-range-label");
+  if (rangeLabel) {
+    rangeLabel.textContent = formatRangeLabel(data?.range);
+  }
+
+  const note = document.getElementById("analytics-note");
+
+  if (!data) {
+    renderDailyChart([]);
+    const days = document.getElementById("analytics-days");
+    if (days) {
+      days.innerHTML = "";
+    }
+    const projects = document.getElementById("analytics-projects");
+    if (projects) {
+      projects.innerHTML = "";
+    }
+    if (note) {
+      note.textContent = "";
+      note.hidden = true;
+    }
+    return;
+  }
+
+  renderDailyChart(data.daily || []);
+  renderDailyTable(data.daily || []);
+  renderProjectAnalytics(data);
+
+  if (note) {
+    note.hidden = false;
+    note.textContent = data.firstTrackedDay
+      ? `Daily history starts ${formatDay(data.firstTrackedDay)} (${data.timeZone?.label || "local time"}). Visits before that date only count in the all-time totals.`
+      : "No daily history recorded yet. Visits are counted per day from now on.";
+  }
 }
 
 function escapeHtml(value = "") {
@@ -433,23 +653,96 @@ function readSiteForm() {
   return next;
 }
 
+function analyticsQuery() {
+  const { preset, from, to } = state.analyticsRange;
+  const params = new URLSearchParams({ range: preset || "7d" });
+
+  if (preset === "custom" && from && to) {
+    params.set("from", from);
+    params.set("to", to);
+  }
+
+  return params.toString();
+}
+
+async function loadAnalytics({ quiet = false } = {}) {
+  const requestedPreset = state.analyticsRange.preset;
+  state.analyticsLoading = true;
+  renderRangeControls();
+
+  try {
+    const payload = await api(`/api/admin/analytics?${analyticsQuery()}`, { method: "GET" });
+    state.analytics = payload;
+    // The server owns the resolved window, so the controls follow its answer
+    // (an unusable custom range comes back as the default window).
+    state.analyticsRange = {
+      preset: payload.range?.preset || state.analyticsRange.preset,
+      from: payload.range?.from || "",
+      to: payload.range?.to || ""
+    };
+
+    renderAnalytics();
+    renderProjectList();
+
+    if (!quiet) {
+      const fellBack = requestedPreset === "custom" && payload.range?.preset !== "custom";
+      if (fellBack) {
+        setStatus(
+          "That custom range was rejected. Check both dates and keep the span within 366 days - showing the last 7 days instead.",
+          true
+        );
+      } else {
+        setStatus(`Analytics loaded: ${formatRangeLabel(payload.range)}.`);
+      }
+    }
+
+    return payload;
+  } finally {
+    state.analyticsLoading = false;
+    renderRangeControls();
+  }
+}
+
+async function selectRange(preset) {
+  if (state.analyticsLoading) {
+    return;
+  }
+
+  if (preset === "custom") {
+    // Only reveal the date fields; the window changes when Apply is pressed.
+    state.analyticsRange = {
+      preset: "custom",
+      from: state.analyticsRange.from || state.analytics?.range?.from || "",
+      to: state.analyticsRange.to || state.analytics?.range?.to || ""
+    };
+    renderRangeControls();
+    return;
+  }
+
+  state.analyticsRange = { preset, from: "", to: "" };
+  renderRangeControls();
+
+  try {
+    await loadAnalytics();
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
 async function loadDashboard() {
   const payload = await api("/api/admin/bootstrap", { method: "GET" });
   state.site = payload.site || {};
   state.projects = sortedProjects(payload.projects || []);
-  state.analytics = await api("/api/admin/analytics", { method: "GET" });
   fillSiteForm();
-  renderAnalytics();
   renderProjectList();
   selectProject(state.projects[0]?.slug || null);
   setStatus("Connected to portfolio admin.");
-}
 
-async function loadAnalytics() {
-  state.analytics = await api("/api/admin/analytics", { method: "GET" });
-  renderAnalytics();
-  renderProjectList();
-  setStatus("Analytics refreshed.");
+  try {
+    await loadAnalytics({ quiet: true });
+  } catch (error) {
+    setStatus(`Analytics failed to load: ${error.message}`, true);
+  }
 }
 
 async function saveSite() {
@@ -564,6 +857,41 @@ function bindEvents() {
     }
   });
 
+  document.querySelectorAll("[data-analytics-range]").forEach((button) => {
+    button.addEventListener("click", () => {
+      selectRange(button.dataset.analyticsRange);
+    });
+  });
+
+  const customRange = document.getElementById("analytics-custom");
+  if (customRange) {
+    customRange.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const from = document.getElementById("analytics-from").value;
+      const to = document.getElementById("analytics-to").value;
+
+      if (!from || !to) {
+        setStatus("Pick both a start and an end date.", true);
+        return;
+      }
+
+      if (from > to) {
+        setStatus("The start date must be on or before the end date.", true);
+        return;
+      }
+
+      state.analyticsRange = { preset: "custom", from, to };
+      renderRangeControls();
+
+      try {
+        await loadAnalytics();
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+  }
+
   document.getElementById("save-site").addEventListener("click", async () => {
     try {
       await saveSite();
@@ -609,6 +937,9 @@ function bindEvents() {
       setStatus(error.message, true);
     }
   });
+
+  renderRangeControls();
+  renderAnalytics();
 }
 
 bindEvents();

@@ -24,7 +24,7 @@ Cloudflare Access may not protect a local server. For local admin testing, set a
 Configure this before enabling production editing:
 
 1. In **Cloudflare Zero Trust → Settings → Authentication → Login methods**, add Google as an identity provider and complete Google's OAuth configuration.
-2. Under **Access → Applications**, create a self-hosted application for the portfolio hostname. Protect `/admin.html` and `/api/admin/*` (create separate path-scoped applications if the dashboard requires it).
+2. Under **Access → Applications**, create a self-hosted application for the portfolio hostname. Protect `/admin.html` and `/api/admin/*` (create separate path-scoped applications if the dashboard requires it). Every application carries its own AUD tag, so when the admin page and the admin API live in two applications, put both tags in `ACCESS_AUD` as a comma-separated list — a JWT minted for the API application will otherwise fail the audience check with HTTP 401.
 3. Add an **Allow** policy limited to the site owner's exact Google email address. Do not allow all authenticated users.
 4. Copy the Access application's **AUD tag** and the Zero Trust team domain. Set those values as `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` in the Pages environment variables, and set the same owner address in `ADMIN_EMAIL`. All three are required: without `ADMIN_EMAIL` any identity that passes the Access policy would be accepted, so the Functions treat a partially configured Access setup as unconfigured (HTTP 503).
 5. Test the real hostname after configuring Access. Include any clean URL alias such as `/admin` in the Access policy if one is enabled. Do not rely on a local test to prove the production policy is active.
@@ -53,6 +53,7 @@ Apply migrations in this order, once per database:
 2. `migrations/0002_add_project_demo_url.sql`
 3. `migrations/0003_add_analytics_counts.sql`
 4. `migrations/0004_admin_hardening.sql`
+5. `migrations/0005_analytics_daily.sql`
 
 For a remote D1 database, the owner/operator should apply each file sequentially, for example:
 
@@ -61,11 +62,14 @@ npx wrangler d1 execute portfolio-db --remote --file=./migrations/0001_init.sql
 npx wrangler d1 execute portfolio-db --remote --file=./migrations/0002_add_project_demo_url.sql
 npx wrangler d1 execute portfolio-db --remote --file=./migrations/0003_add_analytics_counts.sql
 npx wrangler d1 execute portfolio-db --remote --file=./migrations/0004_admin_hardening.sql
+npx wrangler d1 execute portfolio-db --remote --file=./migrations/0005_analytics_daily.sql
 ```
 
-`0002_add_project_demo_url.sql` is intentionally a no-op: `projects.demo_url` is declared directly in `0001_init.sql`, and SQLite has no `ADD COLUMN IF NOT EXISTS`, so re-adding it would break the chain. `0004_admin_hardening.sql` uses `IF NOT EXISTS` for its analytics table and index, so it is safe to re-apply. Do not skip earlier migrations on a fresh database.
+`0002_add_project_demo_url.sql` is intentionally a no-op: `projects.demo_url` is declared directly in `0001_init.sql`, and SQLite has no `ADD COLUMN IF NOT EXISTS`, so re-adding it would break the chain. `0004_admin_hardening.sql` and `0005_analytics_daily.sql` use `IF NOT EXISTS`, so they are safe to re-apply. Do not skip earlier migrations on a fresh database.
 
-`npm run d1:migrate` applies all four files in order. For the remote database run each file with `--remote` as shown above.
+`npm run d1:migrate` applies all five files in order. For the remote database run each file with `--remote` as shown above.
+
+`0005_analytics_daily.sql` adds `analytics_daily`, which stores one row per day and metric so the dashboard can show a daily series and arbitrary date ranges. Its history starts when the migration is applied — visits counted before that stay in the all-time totals in `analytics_counts` and cannot be reconstructed. Days are bucketed in Asia/Bangkok (UTC+07:00), matching the dashboard labels.
 
 ## Case study social metadata (server-rendered)
 
