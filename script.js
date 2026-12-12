@@ -1,3 +1,5 @@
+import { introText } from "./intro.js";
+
 const fallbackDataUrl = "./data/site.json";
 
 document.documentElement.classList.add("js-started");
@@ -64,7 +66,11 @@ async function fetchPortfolio() {
       throw new Error("Unable to load portfolio seed data");
     }
 
-    return await response.json();
+    const data = await response.json();
+    for (const item of data.projects || []) {
+      if (/^[a-z-]+$/.test(item.slug)) item.coverImage = "assets/covers/" + item.slug + ".webp";
+    }
+    return data;
   }
 }
 
@@ -199,11 +205,16 @@ function renderSite(site) {
   const skills = site.skills || {};
   const contact = site.contact || {};
 
-  setText("brand-link", site.brand);
-  setText("hero-eyebrow", hero.eyebrow);
+  setText("brand-link", site.brand?.split(" / ")[0]);
+  setText("hero-eyebrow", hero.eyebrow?.replaceAll("|", "·"));
   setText("hero-first-name", hero.name?.first);
   setText("hero-last-name", hero.name?.last);
-  setText("hero-description", hero.description);
+  setText("hero-description", introText(hero.description));
+  const status = hero.status?.title;
+  if (status !== "Available for gameplay and systems-focused roles") {
+    document.querySelector(".availability").hidden = !status;
+    setText("availability", status);
+  }
   setText("hero-focus-label", hero.focusLabel);
   setText("hero-status-title", hero.status?.title);
   setText("hero-status-subtitle", hero.status?.subtitle);
@@ -258,11 +269,14 @@ function renderSite(site) {
 
   const contactLinks = document.getElementById("contact-links");
   if (contactLinks) {
-    contactLinks.innerHTML = renderList(contact.links || [], (link) => `
-      <a href="${escapeHtml(link.href)}" target="_blank" rel="noreferrer">
-        ${escapeHtml(link.label)}
-      </a>
-    `);
+    contactLinks.innerHTML = renderList(contact.links || [], (link) => {
+      const href = String(link.href || "");
+      const isExternal = /^https?:/i.test(href);
+      // A giant "Email" label is useless; show the address itself.
+      const label = href.startsWith("mailto:") ? href.slice(7) : link.label;
+      const externalAttrs = isExternal ? ' target="_blank" rel="noreferrer"' : "";
+      return `<a href="${escapeHtml(href)}"${externalAttrs}>${escapeHtml(label)}</a>`;
+    });
   }
 
   const moreProjects = document.getElementById("more-projects-grid");
@@ -290,10 +304,36 @@ function renderFeaturedProjects(projects) {
     .filter((item) => item.featured)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
+  const filters = document.getElementById("filters");
+  const matches = (item, label) => {
+    const tech = [...(item.tags || []), ...(item.stack || []), item.kicker].join(" ");
+    if (label === "Unity") return /unity/i.test(tech);
+    if (label === "Multiplayer") return /multiplayer|quantum|mirror networking/i.test(tech);
+    if (label === "Web") return /next\.js|react|full stack/i.test(tech);
+    return true;
+  };
+  document.getElementById("featured").hidden = !featuredProjects.length;
+  filters.replaceChildren();
+  for (const label of ["All", "Unity", "Multiplayer", "Web"]) {
+    if (!featuredProjects.some(item => matches(item, label))) continue;
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(label === "All"));
+    button.onclick = () => {
+      for (const other of filters.children) other.setAttribute("aria-pressed", String(other === button));
+      featuredProjects.forEach((item, i) => {
+        showcaseGrid.children[i].hidden = !matches(item, label);
+      });
+    };
+    filters.append(button);
+  }
+
   showcaseGrid.innerHTML = featuredProjects
     .map((item) => {
       const media = renderProjectMediaPreview(item);
-      const tags = renderList(item.tags || [], (tag) => `<li>${escapeHtml(tag)}</li>`);
+      const intro = (item.summary || "").split(/(?<=[.!?])\s/)[0];
+      const preview = intro.length > 175 ? intro.slice(0, 172).replace(/\s+\S*$/, "") + "…" : intro;
+      const tags = renderList((item.tags || []).slice(0, 3), (tag) => `<li>${escapeHtml(tag)}</li>`);
       const demoAction = item.demoUrl
         ? `<a class="button button-secondary" href="${escapeHtml(item.demoUrl)}" target="_blank" rel="noreferrer">Try Project</a>`
         : "";
@@ -304,12 +344,12 @@ function renderFeaturedProjects(projects) {
             ${media}
           </div>
           <div class="showcase-info">
-            <p class="showcase-kicker">${escapeHtml(item.kicker)}</p>
+
             <h3>${escapeHtml(item.title)}</h3>
-            <p>${escapeHtml(item.summary)}</p>
+            <p>${escapeHtml(preview)}</p>
             <ul class="showcase-tags">${tags}</ul>
             <div class="showcase-actions">
-              <a class="button button-primary" href="project.html?slug=${encodeURIComponent(item.slug)}">Open Case Study</a>
+              <a class="button button-primary" href="project.html?slug=${encodeURIComponent(item.slug)}">Case study ↗</a>
               ${demoAction}
             </div>
           </div>
@@ -319,67 +359,19 @@ function renderFeaturedProjects(projects) {
     .join("");
 }
 
-let revealObserver;
-
-function initializeRevealObserver() {
-  const revealItems = document.querySelectorAll(".reveal");
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if (reduceMotion || !("IntersectionObserver" in window)) {
-    document.documentElement.classList.remove("reveal-ready");
-    revealItems.forEach((item) => item.classList.add("is-visible"));
-    return;
-  }
-
-  if (!revealObserver) {
-    try {
-      revealObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              revealObserver.unobserve(entry.target);
-            }
-          });
-        },
-        {
-          threshold: 0.18,
-          rootMargin: "0px 0px -40px 0px"
-        }
-      );
-    } catch {
-      document.documentElement.classList.remove("reveal-ready");
-      revealItems.forEach((item) => item.classList.add("is-visible"));
-      return;
-    }
-  }
-
-  revealItems.forEach((item) => {
-    if (!item.classList.contains("is-visible")) {
-      revealObserver.observe(item);
-    }
-  });
-
-  // Apply the hidden state only after the observer is live; if JS fails earlier,
-  // content remains visible through the stylesheet's default state.
-  document.documentElement.classList.add("reveal-ready");
-
-  window.setTimeout(() => {
-    document.querySelectorAll(".reveal:not(.is-visible)").forEach((item) => {
-      item.classList.add("is-visible");
-      revealObserver?.unobserve(item);
-    });
-  }, 3000);
-}
-
 async function bootstrap() {
   initializeNavigation();
-  initializeRevealObserver();
 
+  document.querySelector("#showcase-grid").addEventListener("error", event => {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    const match = img.getAttribute("src").match(/^\/api\/media\/projects\/([a-z-]+)\/cover(?:-v2)?\.webp$/);
+    if (match) img.src = "assets/covers/" + match[1] + ".webp";
+    else img.hidden = true;
+  }, true);
   const data = await fetchPortfolio();
   renderSite(data.site || {});
   renderFeaturedProjects(data.projects || []);
-  initializeRevealObserver();
   trackAnalyticsEvent({ type: "site_view" });
 }
 

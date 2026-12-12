@@ -2,18 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="theme-color" content="#f3f5fa">
+  <script src="theme.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Project Case Study | Nagasuki</title>
   <meta name="description" content="Explore a project case study by Tiyanon Sahasukee, a gameplay programmer focused on responsive controls and scalable systems.">
   <link rel="canonical" href="https://portfolio.18082542.xyz/project.html">
   <meta name="robots" content="index,follow">
   <meta property="og:type" content="article">
-  <meta property="og:site_name" content="Nagasuki / GAME DEVELOPER">
+  <meta property="og:site_name" content="Nagasuki">
   <meta property="og:title" content="Project Case Study | Nagasuki">
   <meta property="og:description" content="Explore a project case study by Tiyanon Sahasukee, a gameplay programmer focused on responsive controls and scalable systems.">
   <meta property="og:url" content="https://portfolio.18082542.xyz/project.html">
   <meta property="og:image" content="https://portfolio.18082542.xyz/assets/og.png">
-  <meta property="og:image:alt" content="Nagasuki / GAME DEVELOPER — Tiyanon Sahasukee portfolio">
+  <meta property="og:image:alt" content="Nagasuki — Tiyanon Sahasukee portfolio">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Project Case Study | Nagasuki">
   <meta name="twitter:description" content="Explore a project case study by Tiyanon Sahasukee, a gameplay programmer focused on responsive controls and scalable systems.">
@@ -30,26 +32,28 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="detail-page">
+  <a class="skip-link" href="#project-body">Skip to case study</a>
   <div class="background-grid" aria-hidden="true"></div>
 
   <header class="site-header">
-    <a class="brand" href="index.html#top">Nagasuki / GAME DEVELOPER</a>
+    <a class="brand" href="index.html#top">Nagasuki</a>
     <button class="nav-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="Open navigation">
       <span aria-hidden="true"></span>
       <span aria-hidden="true"></span>
       <span aria-hidden="true"></span>
     </button>
     <nav class="site-nav" id="primary-navigation" aria-label="Primary navigation">
-      <a href="index.html#about">&lt;/About Me&gt;</a>
-      <a href="index.html#featured">&lt;/Project&gt;</a>
-      <a href="index.html#skills">&lt;/Skill&gt;</a>
-      <a href="index.html#contact">&lt;/Contact&gt;</a>
+      <a href="index.html#featured">Projects</a>
+      <a href="index.html#about">About</a>
+      <a href="index.html#skills">Skills</a>
+      <a href="index.html#contact">Contact ↗</a>
     </nav>
+    <button type="button" class="theme-toggle" hidden></button>
   </header>
 
   <main>
     <section class="detail-hero">
-      <a class="back-link" href="index.html#featured">Back to Portfolio</a>
+      <a class="back-link" href="index.html#featured">Back to portfolio</a>
       <article class="detail-hero-card">
         <div class="detail-hero-copy">
           <p class="eyebrow" id="project-kicker">Case Study</p>
@@ -62,35 +66,40 @@
       </article>
     </section>
 
-    <section class="detail-grid">
-      <article class="detail-block">
-        <p class="eyebrow">What I Did</p>
-        <h2>Key responsibilities</h2>
-        <ul class="detail-list" id="project-responsibilities"></ul>
-      </article>
+    <div id="project-body">
+      <section class="overview" hidden><h2>Project details</h2><p id="project-story"></p></section>
+      <section class="detail-grid">
+        <article class="detail-block">
+          <p class="eyebrow">What I did</p>
+          <h2>Key responsibilities</h2>
+          <ul class="detail-list" id="project-responsibilities"></ul>
+        </article>
 
-      <article class="detail-block">
-        <p class="eyebrow">System Flow</p>
-        <h2>How the main parts connect</h2>
-        <ul class="detail-list" id="project-system-flow"></ul>
-      </article>
-    </section>
+        <article class="detail-block">
+          <p class="eyebrow">System flow</p>
+          <h2>How the main parts connect</h2>
+          <ul class="detail-list" id="project-system-flow"></ul>
+        </article>
+      </section>
 
-    <section class="detail-grid detail-grid-single">
-      <article class="detail-block">
-        <p class="eyebrow">Key Takeaway</p>
-        <h2 id="project-takeaway-title"></h2>
-        <p id="project-takeaway-body"></p>
-      </article>
-    </section>
+      <section class="detail-grid detail-grid-single">
+        <article class="detail-block">
+          <p class="eyebrow">Key takeaway</p>
+          <h2 id="project-takeaway-title"></h2>
+          <p id="project-takeaway-body"></p>
+        </article>
+      </section>
 
-    <section class="detail-grid detail-grid-single" id="project-code-section" hidden>
-      <article class="code-block">
-        <p class="eyebrow">Code Example</p>
-        <h2 id="project-code-title"></h2>
-        <pre><code id="project-code-example"></code></pre>
-      </article>
-    </section>
+      <section class="detail-grid detail-grid-single" id="project-code-section" hidden>
+        <article class="code-block">
+          <p class="eyebrow">Code example</p>
+          <h2 id="project-code-title"></h2>
+          <pre><code id="project-code-example"></code></pre>
+        </article>
+      </section>
+
+      <nav class="project-nav" id="project-nav" aria-label="More case studies" hidden></nav>
+    </div>
   </main>
 
   <script type="module" src="project.js"></script>

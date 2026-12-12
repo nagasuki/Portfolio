@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="theme-color" content="#f3f5fa">
+  <script src="theme.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portfolio Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,35 +18,43 @@
   <div class="background-grid" aria-hidden="true"></div>
 
   <main class="admin-shell">
-    <section class="admin-auth card">
-      <p class="eyebrow">Admin</p>
-      <h1>Portfolio Dashboard</h1>
-      <p class="admin-copy">Sign in with Google through Cloudflare Access to edit content. The token field is only a local/CLI fallback.</p>
-      <div class="admin-auth-row">
-        <input id="admin-token" type="password" placeholder="Enter admin token">
+    <section class="admin-auth card" id="admin-auth">
+      <div class="studio-brand">
+        <a class="brand" href="./" target="_blank" rel="noopener">Nagasuki ↗</a>
+        <button type="button" class="theme-toggle" hidden></button>
+      </div>
+      <h1>Portfolio studio</h1>
+      <p class="admin-copy" id="admin-copy">Sign in with Google through Cloudflare Access to edit content. The token field is only a local/CLI fallback.</p>
+      <div class="admin-auth-row" id="admin-token-row">
+        <input id="admin-token" type="password" aria-label="Admin token" placeholder="Enter admin token">
         <button id="admin-connect" class="button button-primary" type="button">Connect</button>
       </div>
-      <p id="admin-status" class="admin-status">Waiting for connection...</p>
+      <p role="status" id="admin-status" class="admin-status">Waiting for connection...</p>
     </section>
 
-    <section class="admin-layout">
+    <nav class="studio-nav" hidden aria-label="Manage portfolio">
+      <button data-panel="projects" aria-pressed="true">Projects</button>
+      <button data-panel="homepage" aria-pressed="false">Homepage</button>
+      <button data-panel="analytics" aria-pressed="false">Analytics</button>
+    </nav>
+    <section class="admin-layout" hidden>
       <aside class="card admin-sidebar">
         <div class="admin-sidebar-head">
           <div>
-            <p class="eyebrow">Projects</p>
-            <h2>Entries</h2>
+
+            <h2>Projects</h2>
           </div>
-          <button id="new-project" class="button button-secondary" type="button">New</button>
+          <button id="new-project" class="button button-secondary" type="button">+ New</button>
         </div>
         <div id="project-list" class="admin-project-list"></div>
       </aside>
 
       <div class="admin-panels">
-        <section class="card admin-panel">
+        <section class="card admin-panel" id="analytics" hidden>
           <div class="admin-panel-head">
             <div>
               <p class="eyebrow">Analytics</p>
-              <h2>Visitor checks</h2>
+              <h2>Portfolio views</h2>
             </div>
             <button id="refresh-analytics" class="button button-secondary" type="button">Refresh</button>
           </div>
@@ -86,7 +96,7 @@
           </div>
         </section>
 
-        <section class="card admin-panel">
+        <section class="card admin-panel" id="homepage" hidden>
           <div class="admin-panel-head">
             <div>
               <p class="eyebrow">Site Content</p>
@@ -95,19 +105,22 @@
             <button id="save-site" class="button button-primary" type="button">Save Site</button>
           </div>
           <div class="admin-grid">
-            <label>Hero Eyebrow <input id="site-hero-eyebrow" type="text"></label>
+            <h3>Introduction</h3>
+            <label>Roles <input id="site-hero-eyebrow" type="text"></label>
             <label>First Name <input id="site-first-name" type="text"></label>
             <label>Last Name <input id="site-last-name" type="text"></label>
             <label>Hero Description <textarea id="site-hero-description" rows="4"></textarea></label>
+            <h3>About</h3>
             <label>About Heading <textarea id="site-about-heading" rows="3"></textarea></label>
             <label>Profile Name <input id="site-profile-name" type="text"></label>
             <label>Profile Description <textarea id="site-profile-description" rows="3"></textarea></label>
+            <h3>Contact</h3>
             <label>Contact Heading <textarea id="site-contact-heading" rows="3"></textarea></label>
             <label>Contact Description <textarea id="site-contact-description" rows="3"></textarea></label>
           </div>
         </section>
 
-        <section class="card admin-panel">
+        <section class="card admin-panel" id="projects">
           <div class="admin-panel-head">
             <div>
               <p class="eyebrow">Project Editor</p>
@@ -119,10 +132,10 @@
             </div>
           </div>
           <div class="admin-grid">
-            <label>Slug <input id="project-slug" type="text"></label>
+            <label>URL slug <input id="project-slug" type="text"></label>
             <label>Title <input id="project-title-field" type="text"></label>
-            <label>Kicker <input id="project-kicker-field" type="text"></label>
-            <label>Summary <textarea id="project-summary" rows="3"></textarea></label>
+            <label>Project subtitle <input id="project-kicker-field" type="text"></label>
+            <label>Card summary (first sentence shown) <textarea id="project-summary" rows="3"></textarea></label>
             <label>Description <textarea id="project-description-field" rows="4"></textarea></label>
             <label>Featured
               <select id="project-featured">
@@ -131,6 +144,7 @@
               </select>
             </label>
             <label>Sort Order <input id="project-sort-order" type="number" min="0"></label>
+            <h3>Media and demo</h3>
             <label>Media Type
               <select id="project-media-type">
                 <option value="image">Image</option>
@@ -149,6 +163,7 @@
                 <button id="upload-cover" class="button button-secondary" type="button">Upload Media</button>
               </div>
             </label>
+            <h3>Case study</h3>
             <label>Tags (one per line) <textarea id="project-tags" rows="5"></textarea></label>
             <label>Stack (one per line) <textarea id="project-stack-field" rows="5"></textarea></label>
             <label>Responsibilities (one per line) <textarea id="project-responsibilities-field" rows="6"></textarea></label>
@@ -159,6 +174,7 @@
         </section>
       </div>
     </section>
+    <div class="studio-feedback" hidden></div>
   </main>
 
   <script type="module" src="admin.js"></script>

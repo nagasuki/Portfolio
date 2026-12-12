@@ -1,3 +1,5 @@
+import { introText } from "./intro.js";
+
 const state = {
   token: sessionStorage.getItem("portfolio-admin-token") || "",
   site: null,
@@ -21,14 +23,29 @@ function arrayToLines(items) {
   return (items || []).join("\n");
 }
 
+let feedbackTimer;
+
 function setStatus(message, isError = false) {
   const status = document.getElementById("admin-status");
   if (!status) {
     return;
   }
 
+  const feedback = document.querySelector(".studio-feedback");
+  clearTimeout(feedbackTimer);
+  feedback.hidden = status.getBoundingClientRect().bottom > 0;
+  feedback.textContent = message;
+  feedback.dataset.error = String(isError);
+  feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 6000);
   status.textContent = message;
   status.dataset.error = isError ? "true" : "false";
+}
+
+function markConnected() {
+  document.getElementById("admin-token-row").hidden = true;
+  document.querySelector(".studio-nav").hidden = false;
+  document.querySelector(".admin-layout").hidden = false;
+  document.getElementById("admin-copy").hidden = true;
 }
 
 function sortedProjects(projects = state.projects) {
@@ -123,7 +140,7 @@ function renderProjectList() {
       >
         <button class="admin-project-main" type="button" data-select-slug="${escapeHtml(project.slug)}">
           <strong>${escapeHtml(project.title)}</strong>
-          <span>${escapeHtml(project.slug)} / #${index + 1} / ${formatCount(projectViewCount(project.slug))} views</span>
+          <span> #${index + 1} · ${project.featured ? "Featured" : "Other"} · ${formatCount(projectViewCount(project.slug))} views</span>
         </button>
         <div class="admin-project-actions" aria-label="Reorder ${escapeHtml(project.title)}">
           <button
@@ -132,14 +149,14 @@ function renderProjectList() {
             data-move-slug="${escapeHtml(project.slug)}"
             data-direction="-1"
             ${index === 0 || state.isReordering ? "disabled" : ""}
-          >Up</button>
+          aria-label="Move ${escapeHtml(project.title)} up">↑</button>
           <button
             class="admin-project-move"
             type="button"
             data-move-slug="${escapeHtml(project.slug)}"
             data-direction="1"
             ${index === state.projects.length - 1 || state.isReordering ? "disabled" : ""}
-          >Down</button>
+          aria-label="Move ${escapeHtml(project.title)} down">↓</button>
         </div>
       </article>
     `)
@@ -148,6 +165,7 @@ function renderProjectList() {
   list.querySelectorAll("[data-select-slug]").forEach((button) => {
     button.addEventListener("click", () => {
       selectProject(button.dataset.selectSlug);
+      document.getElementById("projects").scrollIntoView({ block: "start" });
     });
   });
 
@@ -468,7 +486,7 @@ function fillSiteForm() {
   document.getElementById("site-hero-eyebrow").value = hero.eyebrow || "";
   document.getElementById("site-first-name").value = hero.name?.first || "";
   document.getElementById("site-last-name").value = hero.name?.last || "";
-  document.getElementById("site-hero-description").value = hero.description || "";
+  document.getElementById("site-hero-description").value = introText(hero.description) || "";
   document.getElementById("site-about-heading").value = about.heading || "";
   document.getElementById("site-profile-name").value = about.profileName || "";
   document.getElementById("site-profile-description").value = about.profileDescription || "";
@@ -502,6 +520,7 @@ function fillProjectForm(project) {
     takeawayBody: ""
   };
 
+  document.getElementById("delete-project").hidden = !project;
   document.getElementById("editor-title").textContent = entry.title || "New project";
   document.getElementById("project-slug").value = entry.slug || "";
   document.getElementById("project-title-field").value = entry.title || "";
@@ -736,6 +755,7 @@ async function loadDashboard() {
   fillSiteForm();
   renderProjectList();
   selectProject(state.projects[0]?.slug || null);
+  markConnected();
   setStatus("Connected to portfolio admin.");
 
   try {
@@ -844,6 +864,17 @@ async function uploadProjectMedia() {
 }
 
 function bindEvents() {
+  const sections = document.querySelectorAll("[data-panel]");
+  sections.forEach(button => button.addEventListener("click", () => {
+    sections.forEach(other => {
+      other.setAttribute("aria-pressed", String(other === button));
+      document.getElementById(other.dataset.panel).hidden = other !== button;
+    });
+    document.querySelector(".admin-sidebar").hidden = button.dataset.panel !== "projects";
+  }));
+  document.getElementById("admin-token").addEventListener("keydown", event => {
+    if (event.key === "Enter") document.getElementById("admin-connect").click();
+  });
   document.getElementById("admin-token").value = state.token;
 
   document.getElementById("admin-connect").addEventListener("click", async () => {
@@ -904,6 +935,7 @@ function bindEvents() {
     state.selectedSlug = null;
     renderProjectList();
     fillProjectForm(null);
+    document.getElementById("projects").scrollIntoView({ block: "start" });
   });
 
   document.getElementById("refresh-analytics").addEventListener("click", async () => {

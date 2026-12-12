@@ -158,6 +158,65 @@ function renderCodeExample(project) {
   section.hidden = false;
 }
 
+async function loadProjectIndex() {
+  try {
+    const response = await fetch("/api/portfolio");
+    if (!response.ok) {
+      throw new Error("Project index unavailable");
+    }
+    const payload = await response.json();
+    return payload.projects || [];
+  } catch {
+    const response = await fetch("./data/site.json");
+    if (!response.ok) {
+      throw new Error("Project index unavailable");
+    }
+    const payload = await response.json();
+    return payload.projects || [];
+  }
+}
+
+function renderProjectNav(currentSlug) {
+  const nav = document.getElementById("project-nav");
+  if (!nav || !currentSlug) {
+    return;
+  }
+
+  loadProjectIndex()
+    .then((projects) => {
+      const ordered = projects
+        .filter((item) => item && item.slug && item.title)
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+      if (ordered.length < 2) {
+        return;
+      }
+
+      const index = ordered.findIndex((item) => item.slug === currentSlug);
+      if (index === -1) {
+        return;
+      }
+
+      const previous = ordered[(index - 1 + ordered.length) % ordered.length];
+      const next = ordered[(index + 1) % ordered.length];
+
+      nav.innerHTML = `
+        <a href="project.html?slug=${encodeURIComponent(previous.slug)}" data-dir="prev">
+          <span class="nav-dir">Previous</span>
+          <span class="nav-title">${escapeHtml(previous.title)}</span>
+        </a>
+        <a href="project.html?slug=${encodeURIComponent(next.slug)}" data-dir="next">
+          <span class="nav-dir">Next</span>
+          <span class="nav-title">${escapeHtml(next.title)}</span>
+        </a>
+      `;
+      nav.hidden = false;
+    })
+    .catch(() => {
+      // Navigation is an enhancement; the page stays usable without it.
+    });
+}
+
 function trackAnalyticsEvent(event) {
   try {
     const body = JSON.stringify(event);
@@ -203,7 +262,7 @@ function renderMedia(project) {
   if (project.mediaType === "video" && project.mediaSrc) {
     container.classList.add("is-video");
     container.innerHTML = `
-      <video controls muted playsinline preload="metadata" class="project-video-player">
+      <video controls muted playsinline poster="${escapeHtml(project.coverImage || "")}" preload="metadata" class="project-video-player">
         <source src="${escapeHtml(project.mediaSrc)}">
       </video>
     `;
@@ -274,7 +333,11 @@ async function bootstrap() {
   setProjectMetadata(project.title, description, canonicalUrl, metadataImage);
   setText("project-kicker", `Case Study / ${project.kicker}`);
   setText("project-title", project.title);
-  setText("project-description", project.description || project.summary);
+  setText("project-description", project.summary || project.description);
+  if (project.summary && project.description && project.summary !== project.description) {
+    setText("project-story", project.description);
+    document.querySelector(".overview").hidden = false;
+  }
   setText("project-takeaway-title", project.takeawayTitle);
   setText("project-takeaway-body", project.takeawayBody);
   renderList("project-stack", project.stack);
@@ -283,6 +346,7 @@ async function bootstrap() {
   renderCodeExample(project);
   renderActions(project);
   renderMedia(project);
+  renderProjectNav(project.slug);
   trackAnalyticsEvent({
     type: "project_view",
     slug: project.slug,
