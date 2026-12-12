@@ -13,6 +13,7 @@
     rel="stylesheet"
   >
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="experience.css">
 </head>
 <body class="admin-page">
   <div class="background-grid" aria-hidden="true"></div>
@@ -35,6 +36,7 @@
     <nav class="studio-nav" hidden aria-label="Manage portfolio">
       <button data-panel="projects" aria-pressed="true">Projects</button>
       <button data-panel="homepage" aria-pressed="false">Homepage</button>
+      <button data-panel="appearance" aria-pressed="false">Appearance</button>
       <button data-panel="analytics" aria-pressed="false">Analytics</button>
     </nav>
     <section class="admin-layout" hidden>
@@ -50,6 +52,17 @@
       </aside>
 
       <div class="admin-panels">
+        <section class="card admin-panel" id="appearance" hidden>
+          <div class="admin-panel-head">
+            <h2>Appearance &amp; effects</h2>
+            <div class="admin-actions">
+              <button class="button button-secondary" id="preview-effects" type="button">Preview ↗</button>
+              <button class="button button-primary" id="save-effects" type="button">Save effects</button>
+            </div>
+          </div>
+          <p>Preview opens the portfolio in a new tab. Reduced motion overrides animation settings. Turn off every experiment to hide the playground.</p>
+          <form id="appearance-form"></form>
+        </section>
         <section class="card admin-panel" id="analytics" hidden>
           <div class="admin-panel-head">
             <div>

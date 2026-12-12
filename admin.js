@@ -1,3 +1,5 @@
+import { appearanceEditor } from "./effects.js";
+let readAppearance;
 import { introText } from "./intro.js";
 
 const state = {
@@ -753,6 +755,7 @@ async function loadDashboard() {
   state.site = payload.site || {};
   state.projects = sortedProjects(payload.projects || []);
   fillSiteForm();
+  readAppearance = appearanceEditor(state.site.appearance);
   renderProjectList();
   selectProject(state.projects[0]?.slug || null);
   markConnected();
@@ -765,14 +768,14 @@ async function loadDashboard() {
   }
 }
 
-async function saveSite() {
-  const site = readSiteForm();
+async function saveSite(effectsOnly = false) {
+  const site = effectsOnly ? { ...state.site, appearance: readAppearance() } : readSiteForm();
   await api("/api/admin/site", {
     method: "PUT",
     body: JSON.stringify({ site })
   });
   state.site = site;
-  setStatus("Site content saved.");
+  setStatus(effectsOnly ? "Effects saved." : "Site content saved.");
 }
 
 async function saveProject() {
@@ -923,13 +926,17 @@ function bindEvents() {
     });
   }
 
-  document.getElementById("save-site").addEventListener("click", async () => {
+  const saves = ["save-site", "save-effects"].map(id => document.getElementById(id));
+  saves.forEach(button => button.addEventListener("click", async () => {
+    saves.forEach(item => item.disabled = true);
     try {
-      await saveSite();
+      await saveSite(button.id === "save-effects");
     } catch (error) {
       setStatus(error.message, true);
+    } finally {
+      saves.forEach(item => item.disabled = false);
     }
-  });
+  }));
 
   document.getElementById("new-project").addEventListener("click", () => {
     state.selectedSlug = null;

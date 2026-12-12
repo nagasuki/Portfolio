@@ -32,6 +32,7 @@
     rel="stylesheet"
   >
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="experience.css">
 </head>
 <body>
   <a class="skip-link" href="#featured">Skip to projects</a>
@@ -46,10 +47,12 @@
     </button>
     <nav class="site-nav" id="primary-navigation" aria-label="Primary navigation">
       <a href="#featured">Projects</a>
+      <a id="play-link" href="#playground" hidden>Playground</a>
       <a href="#about">About</a>
       <a href="#skills">Skills</a>
       <a href="#contact">Contact ↗</a>
     </nav>
+    <button id="terminal" type="button" aria-label="Open commands" title="Commands (Ctrl or ⌘ K)" hidden>&gt;_</button>
     <button type="button" class="theme-toggle" hidden></button>
   </header>
 
@@ -74,6 +77,22 @@
       </div>
 
       <div id="showcase-grid" class="showcase-grid"></div>
+    </section>
+
+    <section id="playground" class="section" hidden>
+      <div class="section-head"><h2>Developer playground</h2></div>
+      <div class="lab">
+        <div class="lab-tabs" role="group" aria-label="Experiments"></div>
+        <div class="lab-body">
+          <div id="stage"></div>
+          <div class="lab-tools">
+            <h3 id="lab-name"></h3>
+            <p id="lab-help"></p>
+            <div id="lab-controls"></div>
+            <output id="lab-result"></output>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="all-projects" class="section">
@@ -137,6 +156,8 @@
         <h2 id="skills-heading">Hard skills and soft skills I bring into game production</h2>
       </div>
 
+      <button id="skill-switch" class="button button-secondary" hidden>List view</button>
+      <div id="skill-tree" hidden></div>
       <div class="skills-layout">
         <div class="skill-group">
           <h3>Technical skills</h3>
@@ -163,6 +184,13 @@
     </section>
   </main>
 
+  <dialog id="palette" aria-label="Portfolio commands">
+    <div class="query"><span aria-hidden="true">&gt;</span>
+      <input type="search" aria-label="Search commands" placeholder="Type a command or project…" autocomplete="off">
+      <button aria-label="Close commands">Esc</button>
+    </div>
+    <div id="commands"></div>
+  </dialog>
   <script type="module" src="script.js"></script>
 </body>
 </html>

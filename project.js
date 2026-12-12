@@ -1,3 +1,4 @@
+import { configureMotion, settings } from "./effects.js";
 document.documentElement.classList.add("js-started");
 
 function initializeNavigation() {
@@ -165,6 +166,7 @@ async function loadProjectIndex() {
       throw new Error("Project index unavailable");
     }
     const payload = await response.json();
+    configureMotion(settings(payload.site?.appearance));
     return payload.projects || [];
   } catch {
     const response = await fetch("./data/site.json");
@@ -172,6 +174,7 @@ async function loadProjectIndex() {
       throw new Error("Project index unavailable");
     }
     const payload = await response.json();
+    configureMotion(settings(payload.site?.appearance));
     return payload.projects || [];
   }
 }
@@ -347,6 +350,16 @@ async function bootstrap() {
   renderActions(project);
   renderMedia(project);
   renderProjectNav(project.slug);
+  const progress = document.createElement("progress");
+  progress.className = "reading";
+  progress.setAttribute("aria-label", "Reading progress");
+  document.querySelector(".site-header").append(progress);
+  const update = () => {
+    progress.value = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  };
+  addEventListener("scroll", update, { passive: true });
+  new ResizeObserver(update).observe(document.body);
+  update();
   trackAnalyticsEvent({
     type: "project_view",
     slug: project.slug,

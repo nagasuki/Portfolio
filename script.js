@@ -182,11 +182,11 @@ function renderProjectMediaPreview(item) {
   }
 
   if (item.mediaType === "image" && (item.coverImage || item.mediaSrc)) {
-    return renderImageTag(item.coverImage || item.mediaSrc, item.title, "showcase-cover-image");
+    return renderProjectOverlayPreview(item, renderImageTag(item.coverImage || item.mediaSrc, item.title, "showcase-cover-image"));
   }
 
   if (item.coverImage) {
-    return renderImageTag(item.coverImage, item.title, "showcase-cover-image");
+    return renderProjectOverlayPreview(item, renderImageTag(item.coverImage, item.title, "showcase-cover-image"));
   }
 
   return `
@@ -372,7 +372,15 @@ async function bootstrap() {
   const data = await fetchPortfolio();
   renderSite(data.site || {});
   renderFeaturedProjects(data.projects || []);
-  trackAnalyticsEvent({ type: "site_view" });
+  const preview = new URLSearchParams(location.search).get("preview");
+  let config = data.site?.appearance;
+  if (preview) {
+    try { config = JSON.parse(preview); } catch { /* Use saved settings. */ }
+  } else {
+    trackAnalyticsEvent({ type: "site_view" });
+  }
+  const { enhance } = await import("./experience.js");
+  enhance(config, (data.projects || []).filter(p => p.featured).sort((a,b) => a.sortOrder - b.sortOrder));
 }
 
 bootstrap().catch((error) => {
