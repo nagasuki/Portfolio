@@ -1,3 +1,4 @@
+import { commands } from "./navigation.js";
 import { configureMotion, experiments, settings } from "./effects.js";
 
 const $ = selector => document.querySelector(selector);
@@ -140,7 +141,7 @@ function skillTree(projects) {
         results.append(heading);
         for (const p of work) {
           const a = document.createElement("a");
-          a.textContent = p.title + " ↗";
+          a.textContent = p.title + " →";
           a.href = caseUrl(p);
           const summary = document.createElement("p");
           summary.textContent = (p.summary || "").split(/(?<=[.!?])\s/)[0];
@@ -154,67 +155,16 @@ function skillTree(projects) {
   const first = branches.querySelector("button");
   if (!first) return;
   (branches.querySelector("div:nth-child(2) button") || first).click();
-  tree.hidden = toggle.hidden = false;
-  $(".skills-layout").hidden = true;
-  toggle.onclick = () => {
-    tree.hidden = !tree.hidden;
-    $(".skills-layout").hidden = !tree.hidden;
-    toggle.textContent = tree.hidden ? "Skill tree" : "List view";
+  toggle.hidden = false;
+  const mobile = matchMedia("(max-width: 720px)");
+  const showList = enabled => {
+    tree.hidden = enabled;
+    $(".skills-layout .skill-group").hidden = !enabled;
+    toggle.textContent = enabled ? "Explore by project" : "List view";
   };
-}
-
-function commands(projects) {
-  const dialog = $("#palette"), input = dialog.querySelector("input"), list = $("#commands");
-  const actions = [];
-  const go = id => () => { location.hash = id; };
-  actions.push(["whoami", $("#hero-first-name").textContent + " " + $("#hero-last-name").textContent, go("about")]);
-  if (projects.length) actions.push(["projects", projects.length + " featured projects", go("featured")]);
-  if (!$("#playground").hidden) actions.push(["play", "Open playground", go("playground")]);
-  actions.push(["skills","Explore skills",go("skills")], ["contact","Get in touch",go("contact")]);
-  for (const theme of ["light","dark"]) {
-    actions.push(["theme " + theme, "Switch theme", () => {
-      if (root.dataset.theme !== theme) $(".theme-toggle").click();
-    }]);
-  }
-  for (const p of projects) actions.push([p.title,"Case study",() => location.assign(caseUrl(p))]);
-  function filter() {
-    list.replaceChildren();
-    for (const [command, hint, run] of actions) {
-      if (!(command+" "+hint).toLowerCase().includes(input.value.toLowerCase().trim())) continue;
-      const button = document.createElement("button");
-      const small = document.createElement("small");
-      small.textContent = hint;
-      button.append(command, small);
-      button.onclick = () => { dialog.close(); run(); };
-      list.append(button);
-    }
-    if (!list.children.length) list.textContent = "No matches. Try projects or theme.";
-  }
-  const open = () => {
-    input.value = "";
-    filter();
-    dialog.showModal();
-    input.focus();
-  };
-  $("#terminal").hidden = false;
-  $("#terminal").onclick = open;
-  dialog.querySelector(".query button").onclick = () => dialog.close();
-  input.oninput = filter;
-  dialog.onkeydown = event => {
-    if (event.key === "Enter" && event.target === input) list.firstElementChild?.click();
-    if (["ArrowDown","ArrowUp"].includes(event.key)) {
-      event.preventDefault();
-      const items = [input, ...list.children];
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      items[(items.indexOf(event.target)+step+items.length)%items.length].focus();
-    }
-  };
-  document.addEventListener("keydown", e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      if (dialog.open) dialog.close(); else open();
-    }
-  });
+  showList(mobile.matches);
+  mobile.addEventListener("change", () => showList(mobile.matches));
+  toggle.onclick = () => showList(!tree.hidden);
 }
 
 function polish(options) {
@@ -240,7 +190,7 @@ function polish(options) {
     });
     observer.observe(counter);
   }
-  const email = $('#contact-links a[href^="mailto:"]');
+  const email = $(".email-address");
   if (email) {
     const copy = document.createElement("button");
     copy.textContent = "Copy email";
@@ -264,12 +214,16 @@ function polish(options) {
     const marker = document.createElement("i");
     marker.className = "traveler";
     marker.setAttribute("aria-hidden","true");
-    $(".site-header").append(marker);
+    const track = document.createElement("div");
+    track.className = "travel-track";
+    track.append(marker);
+    $(".site-header").append(track);
     let timer;
     const update = () => {
       const fraction = Math.max(0,Math.min(1,scrollY / Math.max(1, document.documentElement.scrollHeight-innerHeight)));
       marker.style.left = `calc(${fraction * 100}% - ${fraction * 14}px)`;
-      marker.hidden = scrollY < 24;
+      track.hidden = scrollY < 24;
+      track.style.setProperty("--progress", fraction * 100 + "%");
       marker.classList.add("walking");
       clearTimeout(timer);
       timer = setTimeout(() => marker.classList.remove("walking"), 150);
@@ -288,7 +242,7 @@ function polish(options) {
   }
 }
 
-export function enhance(config, projects) {
+export async function enhance(config, projects) {
   const options = settings(config);
   configureMotion(options);
   if (options.world) landscape(options);
@@ -301,13 +255,13 @@ export function enhance(config, projects) {
   const enabled = Object.keys(experiments).filter(key => options[key]);
   if (enabled.length) {
     $("#playground").hidden = $("#play-link").hidden = false;
-    import("./playground.js").then(module => module.mount(enabled)).catch(error => {
+    await import("./playground.js").then(module => module.mount(enabled)).catch(error => {
       console.error(error);
       $("#lab-help").textContent = "The playground could not load. Refresh to try again.";
     });
   }
-  if (options.commands) commands(projects);
-  if (["#playground","#skills","#about","#contact"].includes(location.hash)) {
+  if (options.commands) commands(projects, $("h1").textContent, "");
+  if (["#featured","#playground","#skills","#about","#contact"].includes(location.hash)) {
     $(location.hash).scrollIntoView({behavior:"instant"});
   }
 }

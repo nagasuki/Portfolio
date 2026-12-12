@@ -70,10 +70,13 @@ function simulation(draw) {
 
 function path() {
   $("#lab-help").textContent = "Toggle walls to reroute the explorer from S to G. Gold marks the shortest path. Blue tiles show the search area.";
-  const cols = 17, rows = 10, start = 4*cols+1, goal = 5*cols+15;
+  const compact = stage.clientWidth < 520;
+  const cols = compact ? 9 : 17, rows = compact ? 8 : 10;
+  const start = (rows / 2 - 1) * cols + 1, goal = (rows / 2 + 1) * cols - 2;
   const cells = [], walls = new Set();
   const grid = document.createElement("div");
   grid.className = "path-grid";
+  grid.style.setProperty("--columns", cols);
   stage.append(grid);
   const distance = i => Math.abs(i%cols-goal%cols)+Math.abs(Math.floor(i/cols)-Math.floor(goal/cols));
   function search() {
@@ -131,14 +134,19 @@ function path() {
   function reset() {
     walls.clear();
     for (let y=0;y<rows;y++) {
-      if (y!==2) walls.add(y*cols+5);
-      if (y!==7) walls.add(y*cols+11);
+      if (y!==2) walls.add(y*cols+Math.floor(cols/3));
+      if (y!==rows-3) walls.add(y*cols+Math.floor(cols*2/3));
     }
     search();
   }
   reset();
   button("Reset", reset);
   button("Clear walls", () => { walls.clear(); search(); });
+  const observer = new ResizeObserver(() => {
+    if (compact !== (stage.clientWidth < 520)) $(".lab-tabs [aria-pressed=true]").click();
+  });
+  observer.observe(stage);
+  return () => observer.disconnect();
 }
 
 function physics() {

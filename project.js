@@ -1,53 +1,6 @@
-import { configureMotion, settings } from "./effects.js";
+import { initializeNavigation, commands } from "./navigation.js";
+import { configureMotion, settings, experiments } from "./effects.js";
 document.documentElement.classList.add("js-started");
-
-function initializeNavigation() {
-  const toggle = document.querySelector(".nav-toggle");
-  const nav = document.querySelector(".site-nav");
-  const header = document.querySelector(".site-header");
-  if (!toggle || !nav || !header) {
-    return;
-  }
-
-  const mobileQuery = window.matchMedia("(max-width: 720px)");
-  let isOpen = false;
-
-  const setOpen = (open, restoreFocus = false) => {
-    isOpen = open && mobileQuery.matches;
-    toggle.setAttribute("aria-expanded", String(isOpen));
-    toggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
-    nav.classList.toggle("is-open", isOpen);
-    if (mobileQuery.matches) {
-      nav.setAttribute("aria-hidden", String(!isOpen));
-    } else {
-      nav.removeAttribute("aria-hidden");
-    }
-    if (!isOpen && restoreFocus) {
-      requestAnimationFrame(() => toggle.focus({ preventScroll: true }));
-    }
-  };
-
-  toggle.addEventListener("click", () => setOpen(!isOpen));
-  nav.addEventListener("click", (event) => {
-    if (event.target.closest("a")) {
-      setOpen(false);
-    }
-  });
-  document.addEventListener("pointerdown", (event) => {
-    if (isOpen && !header.contains(event.target)) {
-      setOpen(false);
-    }
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && isOpen) {
-      setOpen(false, true);
-    }
-  });
-  mobileQuery.addEventListener("change", () => setOpen(false));
-
-  setOpen(false);
-  document.documentElement.classList.add("menu-ready");
-}
 
 function escapeHtml(value) {
   return String(value)
@@ -79,6 +32,7 @@ async function fetchProject(slug) {
       throw new Error(`Unable to load project: ${slug}`);
     }
 
+    if (/^[a-z-]+$/.test(slug)) project.coverImage = "assets/covers/" + slug + ".webp";
     return project;
   }
 }
@@ -166,16 +120,14 @@ async function loadProjectIndex() {
       throw new Error("Project index unavailable");
     }
     const payload = await response.json();
-    configureMotion(settings(payload.site?.appearance));
-    return payload.projects || [];
+    return payload;
   } catch {
     const response = await fetch("./data/site.json");
     if (!response.ok) {
       throw new Error("Project index unavailable");
     }
     const payload = await response.json();
-    configureMotion(settings(payload.site?.appearance));
-    return payload.projects || [];
+    return payload;
   }
 }
 
@@ -186,7 +138,12 @@ function renderProjectNav(currentSlug) {
   }
 
   loadProjectIndex()
-    .then((projects) => {
+    .then(({site = {}, projects = []}) => {
+      const options = settings(site.appearance);
+      configureMotion(options);
+      document.querySelector("#play-link").hidden = !Object.keys(experiments).some(key => options[key]);
+      setText("brand-link", site.brand?.split(" / ")[0] || "Nagasuki");
+      if (options.commands) commands(projects.filter(p => p.featured), site.about?.profileName || "About", "index.html");
       const ordered = projects
         .filter((item) => item && item.slug && item.title)
         .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
@@ -250,7 +207,7 @@ function renderActions(project) {
   }
 
   element.innerHTML = project.demoUrl
-    ? `<a class="button button-primary" href="${escapeHtml(project.demoUrl)}" target="_blank" rel="noreferrer">Try Project</a>`
+    ? `<a class="button button-primary" href="${escapeHtml(project.demoUrl)}" target="_blank" rel="noreferrer">Try project ↗</a>`
     : "";
 }
 
@@ -265,23 +222,43 @@ function renderMedia(project) {
   if (project.mediaType === "video" && project.mediaSrc) {
     container.classList.add("is-video");
     container.innerHTML = `
-      <video controls muted playsinline poster="${escapeHtml(project.coverImage || "")}" preload="metadata" class="project-video-player">
-        <source src="${escapeHtml(project.mediaSrc)}">
-      </video>
+      <video src="${escapeHtml(project.mediaSrc)}" controls muted playsinline poster="${escapeHtml(project.coverImage || "")}" preload="none" aria-label="${escapeHtml(project.title)}" class="project-video-player"></video>
     `;
+    const player = container.querySelector("video");
+    player.addEventListener("error", () => {
+      if (!project.coverImage) return;
+      renderMedia({ ...project, mediaType: "image" });
+    });
     return;
   }
 
   if (project.mediaType === "embed" && project.mediaSrc) {
-    container.innerHTML = `
-      <iframe
-        src="${escapeHtml(project.mediaSrc)}"
-        title="${escapeHtml(project.title)}"
-        loading="lazy"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowfullscreen
-      ></iframe>
-    `;
+    const url = new URL(project.mediaSrc.replaceAll("&amp;", "&"), location.href);
+    if (url.protocol !== "https:" && url.origin !== location.origin) {
+      renderMedia({ ...project, mediaType: "placeholder" });
+      return;
+    }
+    const frame = document.createElement("iframe");
+    frame.title = project.title;
+    frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+    frame.allowFullscreen = true;
+    const load = autoplay => {
+      if (autoplay) url.searchParams.set("autoplay", "1");
+      frame.src = url.href;
+      container.replaceChildren(frame);
+      if (autoplay) frame.focus({ preventScroll: true });
+    };
+    if (!project.coverImage || !/(^|\.)(youtube(-nocookie)?\.com|vimeo\.com)$/.test(url.hostname)) {
+      load(false);
+      return;
+    }
+    const start = document.createElement("button");
+    start.className = "play-preview";
+    start.setAttribute("aria-label", "Play " + project.title);
+    start.innerHTML = '<img alt="" src="' + escapeHtml(project.coverImage) + '"><span aria-hidden="true">▶</span>';
+    start.querySelector("img").onerror = () => load(false);
+    start.onclick = () => load(true);
+    container.replaceChildren(start);
     return;
   }
 
@@ -320,6 +297,11 @@ function renderMedia(project) {
 
 async function bootstrap() {
   initializeNavigation();
+  try {
+    if (sessionStorage.getItem("portfolioView") && document.referrer.startsWith(location.origin + "/")) {
+      document.querySelector(".back-link").href = "index.html#return";
+    }
+  } catch { /* Keep the regular portfolio link. */ }
 
   const params = new URLSearchParams(window.location.search);
   const slug = params.get("slug");

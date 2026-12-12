@@ -1312,9 +1312,11 @@ body:has(.hero) { overflow-x: clip; }
 .showcase-info .button { min-height: 40px; padding: 0 8px; font-size: .93rem; }
 .showcase-info .button-primary { background: transparent; color: var(--accent-bright); border: none; padding-left: 0; }
 .project-card,.skill-group,.contact-card,.overview { border-top: 1px solid var(--line-strong); padding-top: 24px; }
-.project-index { display: none; }
+.project-card { display: flex; flex-direction: column; }
+.project-card ul { margin-top: auto; }
+.project-card > svg { width: 32px; height: 32px; margin-bottom: 14px; color: var(--accent); }
 .project-card p,.contact-card p,.skill-group h3,.overview p { margin: 16px 0; }
-.about-layout { display: grid; grid-template-columns: 25% 1.25fr 1fr; gap: 32px; }
+.about-layout { display: grid; grid-template-columns: minmax(215px, 26%) minmax(0, 1fr); align-items: center; gap: 32px; }
 .hero-portrait img { border-radius: 12px; }
 .status-card { font-size: .9rem; margin-top: 12px; }
 .about-prose p + p { margin-top: 18px; }
@@ -1325,13 +1327,59 @@ body:has(.hero) { overflow-x: clip; }
 .hero-plate span { color: var(--fog); }
 .skills-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
 .tags span { font-size: .98rem; }
-.contact-links { gap: 20px; color: var(--accent-bright); }
-.contact-links a:hover { text-decoration: underline; }
+#skill-tree:not([hidden]) + .skills-layout { display: block; margin-top: 28px; }
+.contact-links { gap: 12px; color: var(--accent-bright); }
+.social-links a:hover { text-decoration: underline; }
 .contact-card h2 { max-width: 28ch; }
 .overview { margin-top: 30px; }
 .overview h2 { font-size: 1.6rem; }
 .overview p { max-width: 75ch; white-space: pre-line; line-height: 1.8; }
-.detail-hero-copy .showcase-actions { margin-top: 20px; }
+
+.detail-hero-copy .showcase-actions:empty { display: none; }
+.detail-hero-media { width: 100%; min-width: 0; position: relative; }
+.play-preview { position: absolute; inset: 0; padding: 0; border: 0; background: #101322; cursor: pointer; }
+.play-preview span { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; color: white; background: #19142dd9; font-size: 22px; border: 1px solid #ffffff9c; }
+.play-preview:hover span { background: #574698; }
+.play-preview:focus-visible { outline-offset: -4px; }
+.detail-hero-card { align-items: center; }
+@media (min-width: 901px) {
+  .detail-hero-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); padding: clamp(24px, 3vw, 40px); gap: 32px; }
+  .detail-hero-copy { padding: 0; gap: 15px; }
+  .detail-page h1 { font-size: clamp(2.2rem, 3.6vw, 3.25rem); }
+  .detail-hero-media { border-radius: 10px; }
+}
+@media (max-width: 900px) {
+  .detail-hero-media { grid-row: 1; }
+  .detail-hero-copy { padding: 22px; gap: 14px; }
+}
+
+#hero-eyebrow { display: flex; flex-wrap: wrap; column-gap: 8px; }
+#hero-eyebrow span { display: inline-block; }
+#hero-eyebrow span + span::before { content: "·"; margin-right: 8px; }
+.about-prose { max-width: 65ch; }
+.about-prose .focus-list { margin: 20px 0 28px; }
+.focus-list li { margin: 7px 0; }
+.focus-list li::marker { color: var(--accent); }
+.resumes, .social-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.resumes .button { color: var(--accent-bright); padding-inline: 15px; }
+.social-links { flex-basis: 100%; gap: 8px 22px; }
+.social-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.social-links svg { width: 16px; }
+.email-address { color: var(--text); overflow-wrap: anywhere; }
+.contact-links .button-secondary { order: 1; }
+.email-address, .contact-links button { order: 2; }
+.social-links { order: 3; }
+@media (max-width: 720px) {
+  #hero-eyebrow { flex-direction: column; line-height: 1.48; }
+  #hero-eyebrow span + span::before { content: none; }
+  .about-layout .hero-profile { display: flex; align-items: center; gap: 18px; max-width: none; }
+  .hero-portrait { width: 30%; flex: none; }
+  .status-card { margin: 0; }
+  .resumes .button { width: 100%; justify-content: space-between; }
+  .contact-links .button { flex: 1 0 auto; padding-inline: 12px; }
+  .social-links { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+}
+
 
 /* Studio */
 .admin-shell { max-width: 1240px; }

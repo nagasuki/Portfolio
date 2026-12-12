@@ -1,56 +1,9 @@
+import { initializeNavigation } from "./navigation.js";
 import { introText } from "./intro.js";
 
 const fallbackDataUrl = "./data/site.json";
 
 document.documentElement.classList.add("js-started");
-
-function initializeNavigation() {
-  const toggle = document.querySelector(".nav-toggle");
-  const nav = document.querySelector(".site-nav");
-  const header = document.querySelector(".site-header");
-  if (!toggle || !nav || !header) {
-    return;
-  }
-
-  const mobileQuery = window.matchMedia("(max-width: 720px)");
-  let isOpen = false;
-
-  const setOpen = (open, restoreFocus = false) => {
-    isOpen = open && mobileQuery.matches;
-    toggle.setAttribute("aria-expanded", String(isOpen));
-    toggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
-    nav.classList.toggle("is-open", isOpen);
-    if (mobileQuery.matches) {
-      nav.setAttribute("aria-hidden", String(!isOpen));
-    } else {
-      nav.removeAttribute("aria-hidden");
-    }
-    if (!isOpen && restoreFocus) {
-      requestAnimationFrame(() => toggle.focus({ preventScroll: true }));
-    }
-  };
-
-  toggle.addEventListener("click", () => setOpen(!isOpen));
-  nav.addEventListener("click", (event) => {
-    if (event.target.closest("a")) {
-      setOpen(false);
-    }
-  });
-  document.addEventListener("pointerdown", (event) => {
-    if (isOpen && !header.contains(event.target)) {
-      setOpen(false);
-    }
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && isOpen) {
-      setOpen(false, true);
-    }
-  });
-  mobileQuery.addEventListener("change", () => setOpen(false));
-
-  setOpen(false);
-  document.documentElement.classList.add("menu-ready");
-}
 
 async function fetchPortfolio() {
   try {
@@ -199,6 +152,56 @@ function renderProjectMediaPreview(item) {
   `;
 }
 
+// Refresh the original copy without overriding edits from the CMS.
+const shortDescriptions = new Map([
+  ["Designed and implemented a scalable Player Inventory System and Player Item System that support flexible item management, varied item behaviors, and clean integration with the core gameplay loop.",
+    "Built an inventory system that connects item behaviors to the gameplay loop."],
+  ["Built a KCC Third Person Controller with a strong focus on responsiveness and smooth control. Improved player input feeling to a level comparable to competitive mobile action games, producing clearly better test feedback.",
+    "Tuned a third-person controller for responsive input and smooth movement on mobile."],
+  ["Worked with Photon Quantum to build gameplay systems that require accurate deterministic sync across the network, while using VContainer and UniTask to keep the project architecture maintainable and production-friendly.",
+    "Built synchronized gameplay with Photon Quantum and organized shared systems with VContainer and UniTask."]
+]);
+
+function icon(path) {
+  return `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
+}
+
+function experienceIcon(title) {
+  if (/inventory/i.test(title)) return icon("M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10");
+  if (/controller/i.test(title)) return icon("M7 6h10q3 0 4 6l1 6q-1 4-6-2H8q-5 6-6 2l1-6q1-6 4-6Z M6 11h4 M8 9v4 M15 12h.2 M18 10h.2");
+  return icon("M9 2h6v6H9z M2 16h6v6H2z M16 16h6v6h-6z M12 8v4 M5 16v-4h14v4");
+}
+
+function renderContacts(container, links) {
+  const social = document.createElement("div");
+  social.className = "social-links";
+  for (const {href, label} of links) {
+    const link = document.createElement("a");
+    link.href = href;
+    if (link.protocol === "mailto:") {
+      link.className = "button button-primary";
+      link.innerHTML = icon("M2 5h20v14H2z M2 5l10 8 10-8") + "Send email";
+      container.prepend(link);
+      const address = document.createElement("span");
+      address.className = "email-address";
+      address.textContent = href.slice(7).split("?")[0];
+      link.after(address);
+    } else if (link.protocol === "tel:") {
+      link.className = "button button-secondary";
+      link.innerHTML = icon("M5 3h4l1 5-3 2q2 5 7 7l2-3 5 1v4q0 2-3 2C10 21 3 14 3 6q0-3 2-3Z");
+      link.append("Call " + href.slice(4));
+      container.append(link);
+    } else if (["https:", "http:"].includes(link.protocol)) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.innerHTML = icon("M14 3h7v7 M21 3 10 14 M10 5H4v15h15v-6");
+      link.append(label);
+      social.append(link);
+    }
+  }
+  if (social.childElementCount) container.append(social);
+}
+
 function renderSite(site) {
   const hero = site.hero || {};
   const about = site.about || {};
@@ -206,7 +209,13 @@ function renderSite(site) {
   const contact = site.contact || {};
 
   setText("brand-link", site.brand?.split(" / ")[0]);
-  setText("hero-eyebrow", hero.eyebrow?.replaceAll("|", "·"));
+  const roles = document.getElementById("hero-eyebrow");
+  const labels = (hero.eyebrow || roles.textContent).split(/[|·]/);
+  roles.replaceChildren(...labels.map(label => {
+    const span = document.createElement("span");
+    span.textContent = label.trim();
+    return span;
+  }));
   setText("hero-first-name", hero.name?.first);
   setText("hero-last-name", hero.name?.last);
   setText("hero-description", introText(hero.description));
@@ -215,16 +224,11 @@ function renderSite(site) {
     document.querySelector(".availability").hidden = !status;
     setText("availability", status);
   }
-  setText("hero-focus-label", hero.focusLabel);
   setText("hero-status-title", hero.status?.title);
   setText("hero-status-subtitle", hero.status?.subtitle);
-  setText("about-heading", about.heading);
-  setText("profile-eyebrow", about.profileEyebrow);
-  setText("profile-name", about.profileName);
+  if (about.heading !== "Building gameplay that feels sharp while staying scalable under production pressure") setText("about-heading", about.heading);
   setText("profile-description", about.profileDescription);
-  setText("about-card-1", about.cards?.[0]);
-  setText("about-card-2", about.cards?.[1]);
-  setText("skills-heading", skills.heading);
+  if (skills.heading !== "Hard skills and soft skills I bring into game production") setText("skills-heading", skills.heading);
   setText("contact-heading", contact.heading);
   setText("contact-description", contact.description);
   setImage(
@@ -232,16 +236,6 @@ function renderSite(site) {
     about.profileImage,
     `Portrait of ${about.profileName || "portfolio owner"}`
   );
-
-  const metrics = document.getElementById("hero-metrics");
-  if (metrics) {
-    metrics.innerHTML = renderList(hero.metrics || [], (metric) => `
-      <li>
-        <strong>${escapeHtml(metric.value)}</strong>
-        <span>${escapeHtml(metric.label)}</span>
-      </li>
-    `);
-  }
 
   const focusList = document.getElementById("hero-focus-list");
   if (focusList) {
@@ -269,23 +263,16 @@ function renderSite(site) {
 
   const contactLinks = document.getElementById("contact-links");
   if (contactLinks) {
-    contactLinks.innerHTML = renderList(contact.links || [], (link) => {
-      const href = String(link.href || "");
-      const isExternal = /^https?:/i.test(href);
-      // A giant "Email" label is useless; show the address itself.
-      const label = href.startsWith("mailto:") ? href.slice(7) : link.label;
-      const externalAttrs = isExternal ? ' target="_blank" rel="noreferrer"' : "";
-      return `<a href="${escapeHtml(href)}"${externalAttrs}>${escapeHtml(label)}</a>`;
-    });
+    renderContacts(contactLinks, contact.links || []);
   }
 
   const moreProjects = document.getElementById("more-projects-grid");
   if (moreProjects) {
     moreProjects.innerHTML = renderList(site.moreProjects || [], (project) => `
       <article class="project-card reveal">
-        <div class="project-index">${escapeHtml(project.index)}</div>
+        ${experienceIcon(project.title)}
         <h3>${escapeHtml(project.title)}</h3>
-        <p>${escapeHtml(project.description)}</p>
+        <p>${escapeHtml(shortDescriptions.get(project.description) || project.description)}</p>
         <ul>
           ${renderList(project.tags || [], (tag) => `<li>${escapeHtml(tag)}</li>`)}
         </ul>
@@ -335,7 +322,7 @@ function renderFeaturedProjects(projects) {
       const preview = intro.length > 175 ? intro.slice(0, 172).replace(/\s+\S*$/, "") + "…" : intro;
       const tags = renderList((item.tags || []).slice(0, 3), (tag) => `<li>${escapeHtml(tag)}</li>`);
       const demoAction = item.demoUrl
-        ? `<a class="button button-secondary" href="${escapeHtml(item.demoUrl)}" target="_blank" rel="noreferrer">Try Project</a>`
+        ? `<a class="button button-secondary" href="${escapeHtml(item.demoUrl)}" target="_blank" rel="noreferrer">Try project ↗</a>`
         : "";
 
       return `
@@ -349,7 +336,7 @@ function renderFeaturedProjects(projects) {
             <p>${escapeHtml(preview)}</p>
             <ul class="showcase-tags">${tags}</ul>
             <div class="showcase-actions">
-              <a class="button button-primary" href="project.html?slug=${encodeURIComponent(item.slug)}">Case study ↗</a>
+              <a class="button button-primary" href="project.html?slug=${encodeURIComponent(item.slug)}">Case study →</a>
               ${demoAction}
             </div>
           </div>
@@ -359,8 +346,45 @@ function renderFeaturedProjects(projects) {
     .join("");
 }
 
+// Store the position relative to the card so a resized viewport still returns to it.
+function rememberProject(event) {
+  const link = event.target.closest('a[href^="project.html"]');
+  if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const card = link.closest(".showcase-card:not([hidden])");
+  const view = {
+    filter: document.querySelector('#filters [aria-pressed="true"]')?.textContent,
+    slug: card && new URL(link.href).searchParams.get("slug"),
+    offset: card?.getBoundingClientRect().top,
+    y: scrollY
+  };
+  history.replaceState({ ...history.state, view }, "");
+  try { sessionStorage.setItem("portfolioView", JSON.stringify(view)); } catch { /* Storage is optional. */ }
+}
+
+function restoreProjects() {
+  let view = history.state?.view;
+  if (location.hash === "#return") {
+    try { view = JSON.parse(sessionStorage.getItem("portfolioView")); } catch { /* Use the grid. */ }
+    history.replaceState({ ...history.state, view }, "", "#featured");
+  }
+  if (!view) {
+    document.querySelector("#featured").scrollIntoView({ behavior: "instant" });
+    return;
+  }
+  const filters = document.querySelectorAll("#filters button");
+  [...filters].find(button => button.textContent === view.filter)?.click();
+  const link = [...document.querySelectorAll(".showcase-card:not([hidden]) a[href]")].find(a =>
+    new URL(a.href).searchParams.get("slug") === view.slug);
+  const card = link?.closest(".showcase-card");
+  const top = card ? scrollY + card.getBoundingClientRect().top - view.offset : view.y;
+  window.scrollTo({ top, behavior: "instant" });
+  link?.focus({ preventScroll: true });
+  history.replaceState({ ...history.state, view: null }, "");
+}
+
 async function bootstrap() {
   initializeNavigation();
+  document.addEventListener("click", rememberProject);
 
   document.querySelector("#showcase-grid").addEventListener("error", event => {
     const img = event.target;
@@ -380,7 +404,11 @@ async function bootstrap() {
     trackAnalyticsEvent({ type: "site_view" });
   }
   const { enhance } = await import("./experience.js");
-  enhance(config, (data.projects || []).filter(p => p.featured).sort((a,b) => a.sortOrder - b.sortOrder));
+  await enhance(config, (data.projects || []).filter(p => p.featured).sort((a,b) => a.sortOrder - b.sortOrder));
+  if (history.state?.view || location.hash === "#return") {
+    await document.fonts.ready;
+    restoreProjects();
+  }
 }
 
 bootstrap().catch((error) => {
