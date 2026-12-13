@@ -37,7 +37,6 @@
   pointer-events:none;
   background:radial-gradient(circle at var(--light,-100% -100%),#ffffff24,transparent 46%);
 }
-.showcase-tags [data-icon]::before { content:attr(data-icon); margin-right:6px; }
 .showcase-video-link::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom,#34265908 55%,#14102c40); pointer-events:none; }
 .showcase-video-link:hover::after { opacity:0; }
 .showcase-video-link .trailer { z-index:1; opacity:0; }

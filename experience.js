@@ -18,12 +18,6 @@ function showcase(options, projects) {
     });
     const media = card.querySelector(".showcase-media");
     const link = media.querySelector("a");
-    for (const tag of card.querySelectorAll(".showcase-tags li")) {
-      const tech = tag.textContent;
-      if (/unity|photon|ecs|quantum|network|cloudflare|vr|saas/i.test(tech)) {
-        tag.dataset.icon = /unity|vr/i.test(tech) ? "◇" : /cloudflare|saas/i.test(tech) ? "☁" : "⌘";
-      }
-    }
     if (options.cards) {
       card.onpointermove = e => {
         if (!finePointer.matches || !moving() || options.level === "Low") return;

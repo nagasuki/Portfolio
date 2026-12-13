@@ -145,9 +145,5 @@ footer a { display: inline-block; margin-top: 10px; color: var(--accent); font-w
 .project-group h3 { margin-bottom: 16px; font-size: 21px; }
 .showcase-info h4 { margin: 0; font: 700 17px/1.2 var(--heading); color: var(--text-bright); }
 @media (min-width: 1150px) {
-  .showcase-grid:has(> :nth-child(4 of :not([hidden]))) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
-  }
   .showcase-info .showcase-actions .button { padding-inline: 7px; }
 }

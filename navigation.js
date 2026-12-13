@@ -53,7 +53,7 @@ export function commands(projects, name, home) {
   const actions = [];
   const go = id => () => { location.assign(home + "#" + id); };
   actions.push(["whoami", name, go("about")]);
-  if (projects.length) actions.push(["projects", projects.length + " featured projects", go("featured")]);
+  if (projects.length) actions.push(["projects", "View featured projects", go("featured")]);
   if (!$("#play-link").hidden) actions.push(["play", "Open playground", go("playground")]);
   actions.push(["skills","Explore skills",go("skills")], ["contact","Get in touch",go("contact")]);
   for (const theme of ["light","dark"]) {
