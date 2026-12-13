@@ -3,6 +3,6 @@ const original = "Gameplay Programmer focused on scalable gameplay systems, comp
 
 export function introText(description) {
   return description === original
-    ? "I build responsive gameplay systems, multiplayer features and tools that teams can extend as their games grow."
+    ? "I’m a game developer with over four years of experience building multiplayer games in Unity and C#. I work on everything from player controls and networking with Photon Quantum to backend services with NestJS, PostgreSQL and Redis."
     : description;
 }

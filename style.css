@@ -1520,3 +1520,31 @@ body:has(.hero) { overflow-x: clip; }
   .site-header .nav-toggle { order: 1; }
   .admin-auth:has(+ .studio-nav[hidden]) { padding: 18px; }
 }
+
+/* Homepage editor */
+#site-form details { padding: 18px 0; border-bottom: 1px solid var(--line); }
+#site-form summary { font-size: 1.16rem; font-weight: 700; cursor: pointer; }
+#site-form details[open] summary { color: var(--accent-bright); margin-bottom: 12px; }
+#site-form fieldset {
+  min-width: 0;
+  margin: 20px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: clamp(12px, 2vw, 22px);
+}
+#site-form legend { padding-inline: 6px; font-weight: 700; max-width: 100%; }
+#site-form h3 { margin-top: 24px; font-size: 1rem; }
+#site-form :is(input,textarea) { scroll-margin-top: 160px; }
+.entry-actions { display: flex; flex-wrap: wrap; gap: 12px; grid-column: 1/-1; }
+.entry-actions button {
+  background: transparent;
+  border: 0;
+  padding: 8px 0;
+  cursor: pointer;
+  font: 600 .92rem var(--sans);
+  color: var(--accent);
+}
+.entry-actions button:hover { text-decoration: underline; }
+.entry-actions button:last-child { margin-left: auto; color: var(--danger); }
+#site-form fieldset:first-child .entry-actions button:first-child,
+#site-form fieldset:last-child .entry-actions button:nth-child(2) { display: none; }

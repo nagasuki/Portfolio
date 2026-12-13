@@ -113,24 +113,64 @@
           <div class="admin-panel-head">
             <div>
               <p class="eyebrow">Site Content</p>
-              <h2>Homepage copy</h2>
+              <h2>Homepage</h2>
             </div>
             <button id="save-site" class="button button-primary" type="button">Save Site</button>
           </div>
-          <div class="admin-grid">
-            <h3>Introduction</h3>
-            <label>Roles <input id="site-hero-eyebrow" type="text"></label>
-            <label>First Name <input id="site-first-name" type="text"></label>
-            <label>Last Name <input id="site-last-name" type="text"></label>
-            <label>Hero Description <textarea id="site-hero-description" rows="4"></textarea></label>
-            <h3>About</h3>
-            <label>About Heading <textarea id="site-about-heading" rows="3"></textarea></label>
-            <label>Profile Name <input id="site-profile-name" type="text"></label>
-            <label>Profile Description <textarea id="site-profile-description" rows="3"></textarea></label>
-            <h3>Contact</h3>
-            <label>Contact Heading <textarea id="site-contact-heading" rows="3"></textarea></label>
-            <label>Contact Description <textarea id="site-contact-description" rows="3"></textarea></label>
-          </div>
+          <form id="site-form">
+            <details open>
+              <summary>Work experience</summary>
+              <p>Enter dates as YYYY-MM or YYYY. Leave the end date blank for a current role.</p>
+              <div id="jobs"></div>
+              <button type="button" class="button button-secondary" id="add-job">+ Add position</button>
+            </details>
+            <details>
+              <summary>Profile and introduction</summary>
+              <div class="admin-grid">
+                <label>Site name<input name="brand" required></label>
+                <label>Profile photo URL or path<input name="photo" placeholder="assets/profile.jpg"></label>
+                <label>First name<input name="first" required></label>
+                <label>Last name<input name="last"></label>
+                <label>Roles separated by |<input name="roles" id="site-hero-eyebrow"></label>
+                <label>Introduction<textarea name="intro" rows="4"></textarea></label>
+                <label>Availability<input name="availability"></label>
+                <label>Location and work preferences<input name="location"></label>
+              </div>
+            </details>
+            <details>
+              <summary>Contact and résumés</summary>
+              <div class="admin-grid">
+                <label>Phone<input name="phone" type="tel"></label>
+                <label>Email<input name="email" type="email"></label>
+              </div>
+              <h3>Social links</h3>
+              <div id="social"></div>
+              <button type="button" class="button button-secondary" id="add-social">+ Add link</button>
+              <h3>Résumés</h3>
+              <div id="resumes"></div>
+              <button type="button" class="button button-secondary" id="add-resume">+ Add résumé</button>
+              <div class="admin-grid">
+                <label>Contact heading<textarea name="contactHeading" rows="2"></textarea></label>
+                <label>Contact description<textarea name="contactText" rows="3"></textarea></label>
+              </div>
+            </details>
+            <details>
+              <summary>Gameplay systems and skills</summary>
+              <div class="admin-grid">
+                <label>About heading<input name="aboutHeading"></label>
+                <label>Profile name for image description<input name="profileName"></label>
+                <label>Profile description<textarea name="bio" rows="3"></textarea></label>
+                <label>Focus areas, one per line<textarea name="focus" rows="3"></textarea></label>
+              </div>
+              <div id="systems"></div>
+              <button type="button" class="button button-secondary" id="add-system">+ Add system</button>
+              <div class="admin-grid">
+                <label>Skills heading<input name="skillsHeading"></label>
+                <label>Technical skills, one per line<textarea name="hard" rows="6"></textarea></label>
+                <label>Collaboration skills, one per line<textarea name="soft" rows="5"></textarea></label>
+              </div>
+            </details>
+          </form>
         </section>
 
         <section class="card admin-panel" id="projects">

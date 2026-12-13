@@ -12,13 +12,15 @@ const choices = {
   sky: ["Landscape", "Match theme", "Morning", "Sunset"]
 };
 
+const optionalEffects = new Set(["world", "cards", "details", "traveler", "tree"]);
+
 export function settings(input = {}) {
   const result = {};
   for (const [key, [, ...options]] of Object.entries(choices)) {
     result[key] = options.includes(input?.[key]) ? input[key] : options[0];
   }
   for (const key of [...Object.keys(switches), ...Object.keys(experiments)]) {
-    result[key] = input?.[key] !== false;
+    result[key] = input?.[key] ?? !optionalEffects.has(key);
   }
   return result;
 }

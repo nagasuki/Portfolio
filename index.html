@@ -28,11 +28,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Montserrat:wght@700&display=swap"
     rel="stylesheet"
   >
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="experience.css">
+  <link rel="stylesheet" href="home.css">
 </head>
 <body>
   <a class="skip-link" href="#featured">Skip to projects</a>
@@ -46,27 +47,35 @@
       <span aria-hidden="true"></span>
     </button>
     <nav class="site-nav" id="primary-navigation" aria-label="Primary navigation">
+      <a href="#about">About</a>
       <a href="#featured">Projects</a>
       <a id="play-link" href="#playground" hidden>Playground</a>
-      <a href="#about">About</a>
       <a href="#skills">Skills</a>
-      <a href="#contact">Contact</a>
     </nav>
     <button id="terminal" type="button" aria-label="Search projects and commands" title="Commands (Ctrl or ⌘ K)" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search</span></button>
     <button type="button" class="theme-toggle" hidden></button>
   </header>
 
   <main id="top">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="availability"><span class="status-dot"></span><span id="availability">Available for work</span></p>
-        <h1><span id="hero-first-name">Tiyanon</span> <span id="hero-last-name">Sahasukee</span></h1>
-        <p id="hero-eyebrow">Gameplay Programmer · Fullstack Programmer · Multiplayer Systems</p>
-        <p class="hero-text" id="hero-description">I build responsive gameplay systems, multiplayer features and tools that teams can extend as their games grow.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#featured">View projects <span aria-hidden="true">↓</span></a>
-          <a class="button button-secondary" href="#contact"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="3.5" width="17" height="13" rx="2"/><path d="m2 5 8 6 8-6"/></svg>Get in touch</a>
+    <section id="about" class="overview-grid">
+      <aside class="profile" id="contact" aria-label="Contact and résumés">
+        <img id="profile-image" src="assets/profile.jpg" alt="Portrait of Tiyanon Sahasukee" width="1276" height="1282" fetchpriority="high">
+        <p id="hero-eyebrow">Gameplay Programmer</p>
+        <small id="hero-status-subtitle"></small>
+        <div id="contact-links"></div>
+        <div id="resume-section">
+          <h3>Download résumé</h3>
+          <div class="resumes"></div>
         </div>
+      </aside>
+      <div class="hero">
+        <h1>Hi, I'm <span id="hero-first-name">Tiyanon</span> <span id="hero-last-name">Sahasukee</span></h1>
+        <p id="hero-description">I’m a game developer with over four years of experience building multiplayer games in Unity and C#. I work on everything from player controls and networking with Photon Quantum to backend services with NestJS, PostgreSQL and Redis.</p>
+        <p id="hero-status-title"></p>
+        <section id="all-projects">
+          <h2>Experience</h2>
+          <ol class="timeline"></ol>
+        </section>
       </div>
     </section>
 
@@ -78,6 +87,14 @@
 
       <div id="showcase-grid" class="showcase-grid"></div>
     </section>
+
+    <details class="systems">
+      <summary>More about my gameplay systems</summary>
+      <h3 id="about-heading"></h3>
+      <p id="profile-description"></p>
+      <ul id="hero-focus-list"></ul>
+      <div class="projects-grid" id="more-projects-grid"></div>
+    </details>
 
     <section id="playground" class="section" hidden>
       <div class="section-head"><h2>Developer playground</h2></div>
@@ -95,50 +112,8 @@
       </div>
     </section>
 
-    <section id="all-projects" class="section">
-      <div class="section-head reveal">
-        <h2>More experience</h2>
-      </div>
-
-      <div id="more-projects-grid" class="projects-grid"></div>
-    </section>
-
-    <section id="about" class="section">
-      <div class="section-head reveal">
-        <p class="section-label">About</p>
-        <h2 id="about-heading">How I build games</h2>
-      </div>
-
-      <div class="about-layout">
-      <div class="hero-profile reveal">
-        <div class="hero-portrait">
-          <img id="profile-image" src="assets/profile.jpg" alt="Portrait of Tiyanon Sahasukee" width="1276" height="1282" loading="eager" fetchpriority="high" decoding="async">
-        </div>
-        <div class="status-card">
-          <span class="status-dot" aria-hidden="true"></span>
-          <div>
-            <p id="hero-status-title">Available for gameplay and systems-focused roles</p>
-            <small id="hero-status-subtitle">Bangkok, Thailand / On-site / Remote</small>
-          </div>
-        </div>
-      </div>
-
-
-        <div class="about-prose reveal">
-          <p id="profile-description"></p>
-          <ul class="focus-list" id="hero-focus-list"></ul>
-          <h3>Download résumé</h3>
-          <div class="resumes">
-            <a class="button button-secondary" href="https://drive.google.com/uc?export=download&amp;id=1ZIlGN09JDtouZz2osYDTk7VGmkBbSje6" target="_blank" rel="noopener noreferrer">Game Developer <span aria-hidden="true">↓</span></a>
-            <a class="button button-secondary" href="https://drive.google.com/uc?export=download&amp;id=1lFHBayHlgWzZjjx9SQzyxDbAFSOVgf8k" target="_blank" rel="noopener noreferrer">Software &amp; Backend Engineer <span aria-hidden="true">↓</span></a>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section id="skills" class="section">
       <div class="section-head reveal">
-        <p class="section-label">Skills</p>
         <h2 id="skills-heading">Tools and teamwork</h2>
       </div>
 
@@ -157,17 +132,11 @@
       </div>
     </section>
 
-    <section id="contact" class="contact-section">
-      <div class="contact-card reveal">
-        <p class="section-label">Contact</p>
-        <h2 id="contact-heading">Let's build games that feel solid, smart, and memorable</h2>
-        <p id="contact-description">
-          You can reach me directly for game development roles, Unity projects,
-          multiplayer features, or VR/AR work.
-        </p>
-        <div class="contact-links" id="contact-links"></div>
-      </div>
-    </section>
+    <footer>
+      <h3 id="contact-heading"></h3>
+      <p id="contact-description"></p>
+      <a href="#contact">Contact &amp; résumés ↑</a>
+    </footer>
   </main>
 
   <dialog id="palette" aria-label="Portfolio commands">

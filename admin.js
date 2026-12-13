@@ -1,6 +1,7 @@
 import { appearanceEditor } from "./effects.js";
 let readAppearance;
-import { introText } from "./intro.js";
+import { editHomepage } from "./homepage-editor.js";
+let readHomepage;
 
 const state = {
   token: sessionStorage.getItem("portfolio-admin-token") || "",
@@ -577,23 +578,6 @@ function escapeHtml(value = "") {
   })[character]);
 }
 
-function fillSiteForm() {
-  const site = state.site || {};
-  const hero = site.hero || {};
-  const about = site.about || {};
-  const contact = site.contact || {};
-
-  document.getElementById("site-hero-eyebrow").value = hero.eyebrow || "";
-  document.getElementById("site-first-name").value = hero.name?.first || "";
-  document.getElementById("site-last-name").value = hero.name?.last || "";
-  document.getElementById("site-hero-description").value = introText(hero.description) || "";
-  document.getElementById("site-about-heading").value = about.heading || "";
-  document.getElementById("site-profile-name").value = about.profileName || "";
-  document.getElementById("site-profile-description").value = about.profileDescription || "";
-  document.getElementById("site-contact-heading").value = contact.heading || "";
-  document.getElementById("site-contact-description").value = contact.description || "";
-}
-
 function currentProject() {
   return state.projects.find((project) => project.slug === state.selectedSlug) || null;
 }
@@ -752,26 +736,6 @@ function readProjectForm() {
   };
 }
 
-function readSiteForm() {
-  const next = structuredClone(state.site || {});
-  next.hero = next.hero || {};
-  next.hero.name = next.hero.name || {};
-  next.about = next.about || {};
-  next.contact = next.contact || {};
-
-  next.hero.eyebrow = document.getElementById("site-hero-eyebrow").value.trim();
-  next.hero.name.first = document.getElementById("site-first-name").value.trim();
-  next.hero.name.last = document.getElementById("site-last-name").value.trim();
-  next.hero.description = document.getElementById("site-hero-description").value.trim();
-  next.about.heading = document.getElementById("site-about-heading").value.trim();
-  next.about.profileName = document.getElementById("site-profile-name").value.trim();
-  next.about.profileDescription = document.getElementById("site-profile-description").value.trim();
-  next.contact.heading = document.getElementById("site-contact-heading").value.trim();
-  next.contact.description = document.getElementById("site-contact-description").value.trim();
-
-  return next;
-}
-
 function analyticsQuery() {
   const { preset, from, to } = state.analyticsRange;
   const params = new URLSearchParams({ range: preset || "7d" });
@@ -852,7 +816,7 @@ async function loadDashboard() {
   const payload = await api("/api/admin/bootstrap", { method: "GET" });
   state.site = payload.site || {};
   state.projects = sortedProjects(payload.projects || []);
-  fillSiteForm();
+  readHomepage = editHomepage(state.site);
   readAppearance = appearanceEditor(state.site.appearance);
   renderProjectList();
   selectProject(state.projects[0]?.slug || null);
@@ -867,7 +831,8 @@ async function loadDashboard() {
 }
 
 async function saveSite(effectsOnly = false) {
-  const site = effectsOnly ? { ...state.site, appearance: readAppearance() } : readSiteForm();
+  const site = effectsOnly ? { ...state.site, appearance: readAppearance() } : readHomepage(state.site);
+  if (!site) return;
   await api("/api/admin/site", {
     method: "PUT",
     body: JSON.stringify({ site })

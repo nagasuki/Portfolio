@@ -1,3 +1,4 @@
+import { defaultJobs, defaultResumes } from "./profile.js";
 import { initializeNavigation } from "./navigation.js";
 import { introText } from "./intro.js";
 
@@ -42,7 +43,7 @@ function escapeHtml(value) {
 
 function setText(id, value) {
   const element = document.getElementById(id);
-  if (element && value) {
+  if (element && value != null) {
     element.textContent = value;
   }
 }
@@ -162,47 +163,61 @@ const shortDescriptions = new Map([
     "Built synchronized gameplay with Photon Quantum and organized shared systems with VContainer and UniTask."]
 ]);
 
-function icon(path) {
-  return `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`;
-}
-
-function experienceIcon(title) {
-  if (/inventory/i.test(title)) return icon("M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10");
-  if (/controller/i.test(title)) return icon("M7 6h10q3 0 4 6l1 6q-1 4-6-2H8q-5 6-6 2l1-6q1-6 4-6Z M6 11h4 M8 9v4 M15 12h.2 M18 10h.2");
-  return icon("M9 2h6v6H9z M2 16h6v6H2z M16 16h6v6h-6z M12 8v4 M5 16v-4h14v4");
-}
-
 function renderContacts(container, links) {
   const social = document.createElement("div");
-  social.className = "social-links";
+  social.className = "profiles";
   for (const {href, label} of links) {
     const link = document.createElement("a");
     link.href = href;
-    if (link.protocol === "mailto:") {
-      link.className = "button button-primary";
-      link.innerHTML = icon("M2 5h20v14H2z M2 5l10 8 10-8") + "Send email";
-      container.prepend(link);
-      const address = document.createElement("span");
-      address.className = "email-address";
-      address.textContent = href.slice(7).split("?")[0];
-      link.after(address);
-    } else if (link.protocol === "tel:") {
-      link.className = "button button-secondary";
-      link.innerHTML = icon("M5 3h4l1 5-3 2q2 5 7 7l2-3 5 1v4q0 2-3 2C10 21 3 14 3 6q0-3 2-3Z");
-      link.append("Call " + href.slice(4));
+    if (["mailto:", "tel:"].includes(link.protocol)) {
+      if (link.protocol === "mailto:") link.className = "email-address";
+      link.textContent = href.slice(link.protocol.length).split("?")[0];
       container.append(link);
     } else if (["https:", "http:"].includes(link.protocol)) {
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.innerHTML = icon("M14 3h7v7 M21 3 10 14 M10 5H4v15h15v-6");
-      link.append(label);
+      link.textContent = label;
       social.append(link);
     }
   }
   if (social.childElementCount) container.append(social);
 }
 
+const month = new Intl.DateTimeFormat("en", {month:"short", year:"numeric", timeZone:"UTC"});
+
+function jobDate(value) {
+  if (!value) return "Present";
+  const label = /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value)
+    ? month.format(new Date(value + "-01")) : value;
+  return `<time datetime="${escapeHtml(value)}">${escapeHtml(label)}</time>`;
+}
+
+function renderExperience(jobs) {
+  document.getElementById("all-projects").hidden = !jobs.length;
+  document.querySelector(".timeline").innerHTML = renderList(jobs, job => {
+    const role = [job.role, job.type].filter(Boolean).join(" · ");
+    const paragraphs = (job.details || "").split(/\r?\n/).filter(line => line.trim());
+    return `<li>
+      <div class="dates">${jobDate(job.start)} – ${jobDate(job.end)}</div>
+      <h3>${escapeHtml(job.company)}</h3>
+      <p class="role">${escapeHtml(role)}</p>
+      ${renderList(paragraphs, line => `<p>${escapeHtml(line)}</p>`)}
+    </li>`;
+  });
+}
+
+function renderResumes(resumes) {
+  const links = resumes.filter(item => /^https?:\/\//i.test(item.href));
+  document.getElementById("resume-section").hidden = !links.length;
+  document.querySelector(".resumes").innerHTML = renderList(links, item =>
+    `<a href="${escapeHtml(item.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.label)} <span aria-hidden="true">↓</span></a>`
+  );
+}
+
+
 function renderSite(site) {
+  renderExperience(site.experience ?? defaultJobs);
+  renderResumes(site.resumes ?? defaultResumes);
   const hero = site.hero || {};
   const about = site.about || {};
   const skills = site.skills || {};
@@ -210,7 +225,7 @@ function renderSite(site) {
 
   setText("brand-link", site.brand?.split(" / ")[0]);
   const roles = document.getElementById("hero-eyebrow");
-  const labels = (hero.eyebrow || roles.textContent).split(/[|·]/);
+  const labels = (hero.eyebrow ?? roles.textContent).split(/[|·]/).filter(label => label.trim());
   roles.replaceChildren(...labels.map(label => {
     const span = document.createElement("span");
     span.textContent = label.trim();
@@ -219,31 +234,23 @@ function renderSite(site) {
   setText("hero-first-name", hero.name?.first);
   setText("hero-last-name", hero.name?.last);
   setText("hero-description", introText(hero.description));
-  const status = hero.status?.title;
-  if (status !== "Available for gameplay and systems-focused roles") {
-    document.querySelector(".availability").hidden = !status;
-    setText("availability", status);
-  }
   setText("hero-status-title", hero.status?.title);
   setText("hero-status-subtitle", hero.status?.subtitle);
-  if (about.heading !== "Building gameplay that feels sharp while staying scalable under production pressure") setText("about-heading", about.heading);
-  setText("profile-description", about.profileDescription);
   if (skills.heading !== "Hard skills and soft skills I bring into game production") setText("skills-heading", skills.heading);
-  setText("contact-heading", contact.heading);
-  setText("contact-description", contact.description);
+  document.getElementById("profile-image").hidden = about.profileImage === "";
   setImage(
     "profile-image",
     about.profileImage,
     `Portrait of ${about.profileName || "portfolio owner"}`
   );
 
-  const focusList = document.getElementById("hero-focus-list");
-  if (focusList) {
-    focusList.innerHTML = renderList(
-      hero.focusList || [],
-      (item) => `<li>${escapeHtml(item)}</li>`
-    );
-  }
+  setText("about-heading", about.heading);
+  setText("profile-description", about.profileDescription);
+  document.getElementById("hero-focus-list").innerHTML = renderList(
+    hero.focusList || [], item => `<li>${escapeHtml(item)}</li>`
+  );
+  setText("contact-heading", contact.heading);
+  setText("contact-description", contact.description);
 
   const hardSkills = document.getElementById("hard-skills-tags");
   if (hardSkills) {
@@ -264,13 +271,13 @@ function renderSite(site) {
   const contactLinks = document.getElementById("contact-links");
   if (contactLinks) {
     renderContacts(contactLinks, contact.links || []);
+    contactLinks.hidden = !contactLinks.childElementCount;
   }
 
   const moreProjects = document.getElementById("more-projects-grid");
   if (moreProjects) {
     moreProjects.innerHTML = renderList(site.moreProjects || [], (project) => `
-      <article class="project-card reveal">
-        ${experienceIcon(project.title)}
+      <article class="project-card">
         <h3>${escapeHtml(project.title)}</h3>
         <p>${escapeHtml(shortDescriptions.get(project.description) || project.description)}</p>
         <ul>
