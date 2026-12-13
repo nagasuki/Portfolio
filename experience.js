@@ -7,43 +7,6 @@ const moving = () => root.dataset.motion !== "Off";
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
 const caseUrl = p => "project.html?slug=" + encodeURIComponent(p.slug);
 
-function landscape(options) {
-  const hero = $(".hero");
-  const world = document.createElement("div");
-  world.className = "world";
-  world.innerHTML = `
-    <div class="horizon">
-      <i class="sky"></i><i class="sun"></i><i class="clouds"></i>
-      <i class="meteor"></i><i class="birds"></i>
-      <i class="hills"></i><i class="forest"></i><i class="pines"></i><i class="ledge"></i>
-      <button class="explorer" aria-label="Say hello to the explorer"><span></span></button>
-      <output class="greeting" hidden></output>
-    </div>`;
-  hero.append(world);
-  root.classList.add("has-world");
-  const explorer = $(".explorer");
-  const greeting = $(".greeting");
-  let timer;
-  explorer.onclick = () => {
-    clearTimeout(timer);
-    greeting.hidden = false;
-    greeting.textContent = "Hello, player!";
-    if (moving()) explorer.animate([
-      { translate: "0 0" }, { translate: "0 -38%", offset: .46 }, { translate: "0 0" }
-    ], { duration: 480, easing: "ease-in-out" });
-    timer = setTimeout(() => greeting.hidden = true, 2000);
-  };
-  if (options.depth) {
-    hero.onpointermove = event => {
-      if (!moving() || !finePointer.matches || options.level === "Low") return;
-      const x = event.clientX / innerWidth - .5;
-      world.style.setProperty("--shift", (x * (options.level === "High" ? 32 : 17)) + "px");
-    };
-    hero.onpointerleave = () => world.style.removeProperty("--shift");
-  }
-  new IntersectionObserver(([entry]) => world.classList.toggle("sleep", !entry.isIntersecting)).observe(hero);
-}
-
 function showcase(options, projects) {
   document.querySelectorAll(".showcase-card").forEach((card, i) => {
     const project = projects[i];
@@ -168,34 +131,12 @@ function skillTree(projects) {
 }
 
 function polish(options) {
-  const counter = document.createElement("span");
-  counter.className = "project-count";
-  counter.setAttribute("aria-hidden","true");
-  $("#featured h2").append(counter);
-  const count = () => document.querySelectorAll(".showcase-card:not([hidden])").length;
-  const refresh = () => counter.textContent = String(count()).padStart(2,"0");
-  refresh();
-  $("#filters").addEventListener("click", refresh);
-  if (options.details && moving()) {
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      let value = 0;
-      const step = setInterval(() => {
-        if (++value >= count() || !moving()) {
-          clearInterval(step);
-          refresh();
-        } else counter.textContent = String(value).padStart(2,"0");
-      }, Math.min(55,500/Math.max(1,count())));
-    });
-    observer.observe(counter);
-  }
   const email = $(".email-address");
   if (email) {
     const copy = document.createElement("button");
     copy.textContent = "Copy email";
     copy.setAttribute("aria-live","polite");
-    email.after(copy);
+    $("#footer-links").append(copy);
     copy.onclick = async () => {
       try {
         await navigator.clipboard.writeText(email.textContent);
@@ -245,10 +186,6 @@ function polish(options) {
 export async function enhance(config, projects) {
   const options = settings(config);
   configureMotion(options);
-  if (options.world) landscape(options);
-  if (options.sky !== "Match theme") {
-    root.style.setProperty("--landscape", options.sky === "Morning" ? "url(assets/day.png)" : "url(assets/dusk.png)");
-  }
   showcase(options, projects);
   if (options.tree) skillTree(projects);
   polish(options);
@@ -261,7 +198,7 @@ export async function enhance(config, projects) {
     });
   }
   if (options.commands) commands(projects, $("h1").textContent, "");
-  if (["#featured","#playground","#skills","#about","#contact"].includes(location.hash)) {
+  if (["#featured","#company-projects","#hobby-projects","#playground","#skills","#about","#contact"].includes(location.hash)) {
     $(location.hash).scrollIntoView({behavior:"instant"});
   }
 }

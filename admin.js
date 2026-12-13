@@ -1,7 +1,8 @@
+import { projectCategory } from "./project-category.js";
 import { appearanceEditor } from "./effects.js";
 let readAppearance;
 import { editHomepage } from "./homepage-editor.js";
-let readHomepage;
+let homepageEditor;
 
 const state = {
   token: sessionStorage.getItem("portfolio-admin-token") || "",
@@ -241,7 +242,7 @@ function renderProjectList() {
       >
         <button class="admin-project-main" type="button" data-select-slug="${escapeHtml(project.slug)}">
           <strong>${escapeHtml(project.title)}</strong>
-          <span> #${index + 1} · ${project.featured ? "Featured" : "Other"} · ${formatCount(projectViewCount(project.slug))} views</span>
+          <span> #${index + 1} · ${projectCategory(project) === "company" ? "Company" : "Hobby"}${project.featured ? "" : " · Not featured"} · ${formatCount(projectViewCount(project.slug))} views</span>
         </button>
         <div class="admin-project-actions" aria-label="Reorder ${escapeHtml(project.title)}">
           <button
@@ -611,6 +612,7 @@ function fillProjectForm(project) {
   document.getElementById("project-kicker-field").value = entry.kicker || "";
   document.getElementById("project-summary").value = entry.summary || "";
   document.getElementById("project-description-field").value = entry.description || "";
+  document.getElementById("project-category").value = projectCategory(entry);
   document.getElementById("project-featured").value = String(entry.featured !== false);
   document.getElementById("project-sort-order").value = entry.sortOrder ?? 0;
   document.getElementById("project-media-type").value = entry.mediaType || "placeholder";
@@ -720,6 +722,7 @@ function readProjectForm() {
     kicker: document.getElementById("project-kicker-field").value.trim(),
     summary: document.getElementById("project-summary").value.trim(),
     description: document.getElementById("project-description-field").value.trim(),
+    category: document.getElementById("project-category").value,
     featured: document.getElementById("project-featured").value === "true",
     sortOrder: Number(document.getElementById("project-sort-order").value || 0),
     mediaType: document.getElementById("project-media-type").value,
@@ -816,7 +819,7 @@ async function loadDashboard() {
   const payload = await api("/api/admin/bootstrap", { method: "GET" });
   state.site = payload.site || {};
   state.projects = sortedProjects(payload.projects || []);
-  readHomepage = editHomepage(state.site);
+  homepageEditor = editHomepage(state.site, () => state.projects);
   readAppearance = appearanceEditor(state.site.appearance);
   renderProjectList();
   selectProject(state.projects[0]?.slug || null);
@@ -831,7 +834,7 @@ async function loadDashboard() {
 }
 
 async function saveSite(effectsOnly = false) {
-  const site = effectsOnly ? { ...state.site, appearance: readAppearance() } : readHomepage(state.site);
+  const site = effectsOnly ? { ...state.site, appearance: readAppearance() } : homepageEditor.read(state.site);
   if (!site) return;
   await api("/api/admin/site", {
     method: "PUT",
@@ -862,6 +865,7 @@ async function saveProject() {
   }
 
   state.projects = sortedProjects(state.projects);
+  homepageEditor.refreshProjects(existing?.slug, saved.slug);
   state.selectedSlug = saved.slug;
   renderProjectList();
   fillProjectForm(saved);
@@ -880,6 +884,7 @@ async function deleteProject() {
   });
 
   state.projects = state.projects.filter((item) => item.slug !== project.slug);
+  homepageEditor.refreshProjects();
   state.selectedSlug = null;
   renderProjectList();
   fillProjectForm(null);

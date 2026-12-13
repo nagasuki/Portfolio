@@ -58,15 +58,11 @@
 
   <main id="top">
     <section id="about" class="overview-grid">
-      <aside class="profile" id="contact" aria-label="Contact and résumés">
+      <aside class="profile" id="contact" aria-label="Contact and documents">
         <img id="profile-image" src="assets/profile.jpg" alt="Portrait of Tiyanon Sahasukee" width="1276" height="1282" fetchpriority="high">
-        <p id="hero-eyebrow">Gameplay Programmer</p>
-        <small id="hero-status-subtitle"></small>
+        <p id="hero-eyebrow">Fullstack Game Developer</p>
         <div id="contact-links"></div>
-        <div id="resume-section">
-          <h3>Download résumé</h3>
-          <div class="resumes"></div>
-        </div>
+        <div id="profile-documents"></div>
       </aside>
       <div class="hero">
         <h1>Hi, I'm <span id="hero-first-name">Tiyanon</span> <span id="hero-last-name">Sahasukee</span></h1>
@@ -81,11 +77,19 @@
 
     <section id="featured" class="section">
       <div class="section-head reveal">
-        <h2>Featured projects</h2>
-        <div id="filters" role="group" aria-label="Filter projects"></div>
+        <h2>Projects</h2>
       </div>
 
-      <div id="showcase-grid" class="showcase-grid"></div>
+      <div id="showcase-grid">
+        <section class="project-group" id="company-projects">
+          <h3>Company projects</h3>
+          <div class="showcase-grid"></div>
+        </section>
+        <section class="project-group" id="hobby-projects">
+          <h3>Hobby projects</h3>
+          <div class="showcase-grid"></div>
+        </section>
+      </div>
     </section>
 
     <details class="systems">
@@ -135,7 +139,9 @@
     <footer>
       <h3 id="contact-heading"></h3>
       <p id="contact-description"></p>
-      <a href="#contact">Contact &amp; résumés ↑</a>
+      <p id="hero-status-subtitle"></p>
+      <div id="footer-links"></div>
+      <a href="#contact">Contact &amp; documents ↑</a>
     </footer>
   </main>
 

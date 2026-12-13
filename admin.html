@@ -131,7 +131,7 @@
                 <label>Profile photo URL or path<input name="photo" placeholder="assets/profile.jpg"></label>
                 <label>First name<input name="first" required></label>
                 <label>Last name<input name="last"></label>
-                <label>Roles separated by |<input name="roles" id="site-hero-eyebrow"></label>
+                <label>Job title<input required name="roles" pattern="[^\|·]+" id="site-hero-eyebrow"></label>
                 <label>Introduction<textarea name="intro" rows="4"></textarea></label>
                 <label>Availability<input name="availability"></label>
                 <label>Location and work preferences<input name="location"></label>
@@ -147,9 +147,11 @@
               <div id="social"></div>
               <button type="button" class="button button-secondary" id="add-social">+ Add link</button>
               <h3>Résumés</h3>
+              <p>The first résumé appears beside Transcript. Additional résumés appear in the footer.</p>
               <div id="resumes"></div>
               <button type="button" class="button button-secondary" id="add-resume">+ Add résumé</button>
               <div class="admin-grid">
+                <label>Transcript URL<input type="url" name="transcript" pattern="https?://.+" placeholder="https://"></label>
                 <label>Contact heading<textarea name="contactHeading" rows="2"></textarea></label>
                 <label>Contact description<textarea name="contactText" rows="3"></textarea></label>
               </div>
@@ -190,6 +192,12 @@
             <label>Project subtitle <input id="project-kicker-field" type="text"></label>
             <label>Card summary (first sentence shown) <textarea id="project-summary" rows="3"></textarea></label>
             <label>Description <textarea id="project-description-field" rows="4"></textarea></label>
+            <label>Project category
+              <select id="project-category">
+                <option value="company">Company projects</option>
+                <option value="hobby">Hobby projects</option>
+              </select>
+            </label>
             <label>Featured
               <select id="project-featured">
                 <option value="true">Yes</option>

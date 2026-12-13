@@ -33,7 +33,7 @@ body { font-size: 15px; line-height: 1.5; }
   color: white;
 }
 .site-header .brand { margin-right: auto; font-size: 22px; }
-.brand::before, .project-count, .hero::before { display: none; }
+.brand::before { display: none; }
 .site-header .site-nav a:hover { color: #69ebd1; }
 .site-header #terminal, .site-header .theme-toggle {
   color: white;
@@ -51,28 +51,33 @@ h2 { font-size: 25px; text-transform: uppercase; }
 h3 { font-size: 17px; }
 .overview-grid {
   display: grid;
-  grid-template-columns: minmax(265px, 31%) 1fr;
+  grid-template-columns: minmax(265px, 33.333%) 1fr;
   align-items: start;
   gap: clamp(28px, 4vw, 56px);
   padding-top: 38px;
 }
 .profile {
   border: 1px solid var(--line);
-  padding: 18px;
+  padding: 20px 15px;
   text-align: center;
 }
 #profile-image { display: block; width: 100%; border-radius: 6px; }
-#hero-eyebrow { display: block; color: var(--text); font-size: 14px; margin: 15px 0 4px; }
-#hero-eyebrow span:first-child { display: block; font-size: 19px; }
-#hero-eyebrow span + span::before { content: none; }
-#hero-eyebrow span + span { margin-inline: 3px; font-weight: 400; }
-.profile small { color: var(--fog); font-size: 14px; }
-#contact-links { border-block: 1px solid var(--line); margin: 14px 0; padding: 12px 0; }
-#contact-links > a { display: block; text-decoration: underline; }
-.profiles, .profile .resumes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 8px; }
-.profile h3 { font: 700 15px var(--sans); }
-.profiles a, .resumes a, .systems summary { color: var(--accent); font-weight: 700; }
-.profile a:hover { text-decoration: underline; }
+#hero-eyebrow { display: block; color: var(--text); font: 700 16px/1.5 var(--sans); margin-top: 18px; }
+#contact-links { border-top: 1px solid var(--line); margin-top: 20px; padding: 18px 0 6px; }
+#contact-links p { color: var(--text); font-size: 14px; }
+#contact-links p + p { margin-top: 8px; }
+#contact-links a { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+#profile-documents {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+  padding-top: 19px;
+  border-top: 1px solid var(--line);
+}
+#profile-documents a + a { border-left: 1px solid var(--text); }
+#profile-documents a { padding-inline: clamp(12px, 2vw, 24px); line-height: 1.1; }
+#profile-documents a, #footer-links a, .systems summary { color: var(--accent); font-weight: 700; }
+.profile a:hover, footer a:hover { text-decoration: underline; }
 .hero { padding: 0; }
 .hero h1 { font-size: clamp(24px, 2.3vw, 32px); letter-spacing: 0; line-height: 1.2; margin: 0 0 12px; text-transform: uppercase; }
 .hero h1 span { display: inline; }
@@ -98,7 +103,14 @@ h3 { font-size: 17px; }
 .timeline li:first-child::after { background: var(--ink); border: 4px solid var(--mint); box-shadow: 0 0 0 4px #18bc9c35; }
 .dates { position: absolute; left: -98px; width: 79px; text-align: right; color: var(--accent); font-weight: 700; font-size: 13px; line-height: 1.4; }
 .dates time { white-space: nowrap; }
-.timeline .role { color: var(--accent); font-weight: 700; margin-top: 3px; }
+.timeline h3 { font: 700 17px/1.35 var(--sans); margin-bottom: 5px; }
+.timeline .role { font-size: 15px; }
+.job-project + .job-project, .timeline p + .job-project { margin-top: 10px; }
+.job-project h4 { font: 700 15px/1.5 var(--sans); margin: 0; }
+.job-project h4 span { font-weight: 400; color: var(--fog); }
+.job-project a { color: var(--accent); }
+.job-project a:hover, .job-project a:focus-visible { text-decoration: underline; }
+.job-project p { white-space: pre-line; }
 .timeline p + p { margin-top: 6px; }
 .section, #featured { padding: 42px 0 0; }
 .section-head { margin-bottom: 18px; }
@@ -108,7 +120,6 @@ h3 { font-size: 17px; }
 .showcase-info .button { font-size: 14px; padding-inline: 12px; }
 .systems { margin-top: 22px; }
 .systems summary { cursor: pointer; margin-bottom: 16px; }
-.has-world .world { position: relative; inset: auto; aspect-ratio: 3; margin-top: 24px; }
 @media (max-width: 960px) {
   .timeline { padding-left: 8px; }
   .dates { position: static; width: auto; text-align: left; margin-bottom: 5px; }
@@ -123,19 +134,20 @@ h3 { font-size: 17px; }
   #hero-eyebrow { margin-top: 10px; }
   .hero h1, h2 { font-size: 22px; }
   #hero-description { font-size: 16px; }
-  #filters button { padding: 8px; }
 }
-#hero-eyebrow span:nth-child(n+3)::before { content: "·"; margin-right: 6px; }
-#contact-links > .email-address { display: inline; }
-#contact-links button {
-  padding: 5px;
-  margin-left: 4px;
-  font: 700 13px var(--sans);
-  border: none;
-  color: var(--accent);
-  background: transparent;
-  cursor: pointer;
-}
+#footer-links { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 18px; }
+#footer-links button { background: transparent; color: var(--accent); border: 0; padding: 0; font: inherit; cursor: pointer; }
 .systems h3, footer h3 { margin-block: 16px 6px; }
 footer { border-top: 1px solid var(--line); margin-top: 36px; }
 footer a { display: inline-block; margin-top: 10px; color: var(--accent); font-weight: bold; }
+
+.project-group + .project-group { margin-top: 36px; }
+.project-group h3 { margin-bottom: 16px; font-size: 21px; }
+.showcase-info h4 { margin: 0; font: 700 17px/1.2 var(--heading); color: var(--text-bright); }
+@media (min-width: 1150px) {
+  .showcase-grid:has(> :nth-child(4 of :not([hidden]))) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .showcase-info .showcase-actions .button { padding-inline: 7px; }
+}

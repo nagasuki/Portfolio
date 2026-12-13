@@ -1,3 +1,4 @@
+import { projectCategory } from "../../../project-category.js";
 const jsonHeaders = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store"
@@ -47,6 +48,7 @@ export function projectFromRow(row, assetBaseUrl = "") {
     summary: row.summary,
     description: row.description,
     tags: parseArray(row.tags),
+    category: projectCategory(row),
     featured: Boolean(row.featured),
     sortOrder: row.sort_order,
     mediaType: row.media_type,
@@ -153,6 +155,7 @@ export function normalizeProjectPayload(payload) {
     summary: String(source.summary || "").trim(),
     description: String(source.description || "").trim(),
     tags: Array.isArray(source.tags) ? source.tags : [],
+    category: source.category ?? null,
     featured: source.featured ? 1 : 0,
     sortOrder: Number.isFinite(Number(source.sortOrder)) ? Number(source.sortOrder) : 0,
     mediaType,
@@ -185,6 +188,9 @@ async function ensureProjectSchema(env) {
       if (!hasDemoUrl) {
         await env.DB.prepare("ALTER TABLE projects ADD COLUMN demo_url TEXT NOT NULL DEFAULT ''").run();
       }
+      if (!columns.results.some(column => column.name === "category")) {
+        await env.DB.prepare("ALTER TABLE projects ADD COLUMN category TEXT CHECK(category IN ('company', 'hobby'))").run();
+      }
       projectSchemaReady = true;
     })();
   }
@@ -208,16 +214,20 @@ export async function upsertProject(env, payload, originalSlug = null) {
     );
   }
 
+  if (project.category != null && !["company", "hobby"].includes(project.category)) {
+    return json({ error: "Invalid project category" }, { status: 400 });
+  }
+
   await ensureProjectSchema(env);
 
   await env.DB.prepare(
     `INSERT INTO projects (
-      slug, title, kicker, summary, description, tags, featured, sort_order,
+      slug, title, kicker, summary, description, tags, category, featured, sort_order,
       media_type, media_src, placeholder, stack, responsibilities, system_flow,
       takeaway_title, takeaway_body, code_title, code_example, cover_image_key, demo_url,
       published, updated_at
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(slug) DO UPDATE SET
       slug = excluded.slug,
       title = excluded.title,
@@ -225,6 +235,7 @@ export async function upsertProject(env, payload, originalSlug = null) {
       summary = excluded.summary,
       description = excluded.description,
       tags = excluded.tags,
+      category = COALESCE(excluded.category, projects.category),
       featured = excluded.featured,
       sort_order = excluded.sort_order,
       media_type = excluded.media_type,
@@ -249,6 +260,7 @@ export async function upsertProject(env, payload, originalSlug = null) {
       project.summary,
       project.description,
       JSON.stringify(project.tags),
+      project.category,
       project.featured,
       project.sortOrder,
       project.mediaType,

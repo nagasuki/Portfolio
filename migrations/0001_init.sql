@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS projects (
   summary TEXT NOT NULL,
   description TEXT NOT NULL,
   tags TEXT NOT NULL,
+  category TEXT CHECK(category IN ('company', 'hobby')),
   featured INTEGER NOT NULL DEFAULT 0,
   sort_order INTEGER NOT NULL DEFAULT 0,
   media_type TEXT NOT NULL DEFAULT 'placeholder',

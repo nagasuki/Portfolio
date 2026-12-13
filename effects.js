@@ -2,17 +2,16 @@ export const experiments = {
   path: "A* pathfinding", physics: "Physics", net: "Prediction", terrain: "Terrain", shader: "Shader lab"
 };
 const switches = {
-  world: "Living landscape", depth: "Parallax", cards: "Card tilt and light",
+  cards: "Card tilt and light",
   videos: "Muted video previews", details: "Button and page motion",
   traveler: "Walking scroll marker", tree: "Skill tree", commands: "Command palette",
   adaptive: "Reduce effects on slower devices"
 };
 const choices = {
-  level: ["Intensity", "Medium", "Low", "High", "Off"],
-  sky: ["Landscape", "Match theme", "Morning", "Sunset"]
+  level: ["Intensity", "Medium", "Low", "High", "Off"]
 };
 
-const optionalEffects = new Set(["world", "cards", "details", "traveler", "tree"]);
+const optionalEffects = new Set(["cards", "details", "traveler", "tree"]);
 
 export function settings(input = {}) {
   const result = {};
@@ -33,7 +32,6 @@ export function configureMotion(options) {
   const update = () => {
     root.dataset.motion = reduce.matches || limited ? "Off" : options.level;
     root.classList.toggle("detail-motion", options.details && root.dataset.motion !== "Off");
-    root.dataset.sky = options.sky;
   };
   update();
   reduce.addEventListener("change", update);
