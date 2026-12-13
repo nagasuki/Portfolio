@@ -142,7 +142,7 @@ function renderProjectNav(currentSlug) {
       const options = settings(site.appearance);
       configureMotion(options);
       document.querySelector("#play-link").hidden = !Object.keys(experiments).some(key => options[key]);
-      setText("brand-link", site.brand?.split(" / ")[0] || "Nagasuki");
+      setText("brand-link", site.brand?.split(" / ")[0] || "TIYANON SAHASUKEE");
       if (options.commands) commands(projects.filter(p => p.featured), site.about?.profileName || "About", "index.html");
       const ordered = projects
         .filter((item) => item && item.slug && item.title)

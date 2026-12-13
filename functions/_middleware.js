@@ -16,7 +16,7 @@ const SITE_ORIGIN = "https://portfolio.18082542.xyz";
 // `countMatches` uses String.prototype.matchAll, which throws unless the
 // expression is global — the missing `g` flag silently forced every request down
 // the fail-open path.
-const EXPECTED_TITLE = /<title\b[^>]*>\s*Project Case Study \| Nagasuki\s*<\/title\s*>/gi;
+const EXPECTED_TITLE = /<title\b[^>]*>\s*Project Case Study \| TIYANON SAHASUKEE\s*<\/title\s*>/gi;
 const MAX_DESCRIPTION_LENGTH = 155;
 
 function escapeHtmlAttribute(value) {
@@ -111,7 +111,7 @@ function buildProjectMetadata(project, slug) {
   const escapedDescription = escapeHtmlAttribute(description);
   const escapedCanonical = escapeHtmlAttribute(canonical);
   const escapedImage = escapeHtmlAttribute(image);
-  const escapedSiteName = escapeHtmlAttribute("Nagasuki / GAME DEVELOPER");
+  const escapedSiteName = escapeHtmlAttribute("TIYANON SAHASUKEE /Fullstack GAME DEVELOPER");
 
   return {
     title,

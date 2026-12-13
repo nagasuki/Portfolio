@@ -1,6 +1,6 @@
 {
   "site": {
-    "brand": "Nagasuki / GAME DEVELOPER",
+    "brand": "TIYANON SAHASUKEE /Fullstack GAME DEVELOPER",
     "hero": {
       "eyebrow": "Fullstack Game Developer",
       "name": {
@@ -99,10 +99,6 @@
         {
           "label": "Instagram",
           "href": "https://www.instagram.com/nailinsky/"
-        },
-        {
-          "label": "E-Portfolio",
-          "href": "https://nail462438.wixsite.com/nagasukiport"
         }
       ]
     },

@@ -139,7 +139,7 @@ export function editHomepage(site, getProjects) {
   const {hero = {}, about = {}, contact = {}, skills = {}} = site;
   const links = contact.links || [];
   const values = {
-    brand:site.brand?.split(" / ")[0] || "Nagasuki", photo:about.profileImage,
+    brand:site.brand?.split(" / ")[0] || "TIYANON SAHASUKEE", photo:about.profileImage,
     first:hero.name?.first, last:hero.name?.last, roles:profileTitle(hero.eyebrow),
     transcript:site.transcript ?? defaultTranscript,
     intro:introText(hero.description), availability:hero.status?.title, location:hero.status?.subtitle,
