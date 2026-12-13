@@ -15,6 +15,16 @@ const state = {
   draggingSlug: null,
   isReordering: false
 };
+const profilePhotoCrop = {
+  image: null,
+  zoom: 1,
+  x: 0,
+  y: 0,
+  generation: 0,
+  pointerId: null,
+  pointerX: 0,
+  pointerY: 0
+};
 
 function linesToArray(value) {
   return value
@@ -820,6 +830,7 @@ async function loadDashboard() {
   state.site = payload.site || {};
   state.projects = sortedProjects(payload.projects || []);
   homepageEditor = editHomepage(state.site, () => state.projects);
+  updateProfilePhotoPreview();
   readAppearance = appearanceEditor(state.site.appearance);
   renderProjectList();
   selectProject(state.projects[0]?.slug || null);
@@ -901,6 +912,131 @@ function mediaKeyForFile(slug, file) {
   return `projects/${slug}/${mediaName}${extension.toLowerCase()}`;
 }
 
+function updateProfilePhotoPreview() {
+  const input = document.getElementById("site-photo-path");
+  const preview = document.getElementById("site-photo-current-preview");
+  if (!input || !preview) return;
+
+  const source = input.value.trim();
+  preview.hidden = !source;
+  preview.onerror = () => { preview.hidden = true; };
+  if (source) preview.src = source;
+}
+
+function profilePhotoScale() {
+  const image = profilePhotoCrop.image;
+  const canvas = document.getElementById("site-photo-canvas");
+  if (!image || !canvas) return 1;
+  return Math.max(canvas.width / image.width, canvas.height / image.height) * profilePhotoCrop.zoom;
+}
+
+function constrainProfilePhotoCrop() {
+  const image = profilePhotoCrop.image;
+  const canvas = document.getElementById("site-photo-canvas");
+  if (!image || !canvas) return;
+
+  const scale = profilePhotoScale();
+  const overflowX = Math.max(0, (image.width * scale - canvas.width) / 2);
+  const overflowY = Math.max(0, (image.height * scale - canvas.height) / 2);
+  profilePhotoCrop.x = Math.min(overflowX, Math.max(-overflowX, profilePhotoCrop.x));
+  profilePhotoCrop.y = Math.min(overflowY, Math.max(-overflowY, profilePhotoCrop.y));
+}
+
+function drawProfilePhotoCrop() {
+  const canvas = document.getElementById("site-photo-canvas");
+  if (!canvas || !profilePhotoCrop.image) return;
+
+  constrainProfilePhotoCrop();
+  const context = canvas.getContext("2d");
+  const scale = profilePhotoScale();
+  const width = profilePhotoCrop.image.width * scale;
+  const height = profilePhotoCrop.image.height * scale;
+  const x = (canvas.width - width) / 2 + profilePhotoCrop.x;
+  const y = (canvas.height - height) / 2 + profilePhotoCrop.y;
+
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(profilePhotoCrop.image, x, y, width, height);
+}
+
+async function decodePhotoFile(file) {
+  if (typeof createImageBitmap === "function") return createImageBitmap(file);
+
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function prepareProfilePhotoCrop() {
+  const input = document.getElementById("site-photo-upload");
+  const file = input.files?.[0];
+  if (!file) return;
+  const generation = ++profilePhotoCrop.generation;
+  profilePhotoCrop.image?.close?.();
+  profilePhotoCrop.image = null;
+  document.getElementById("site-photo-cropper").hidden = true;
+  document.getElementById("upload-profile-photo").disabled = true;
+  if (!file.type.startsWith("image/")) {
+    setStatus("Choose an image file to crop.", true);
+    input.value = "";
+    return;
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    setStatus("This image is larger than 20 MB. Choose a smaller file.", true);
+    input.value = "";
+    return;
+  }
+
+  try {
+    const image = await decodePhotoFile(file);
+    if (generation !== profilePhotoCrop.generation) {
+      image.close?.();
+      return;
+    }
+    profilePhotoCrop.image?.close?.();
+    profilePhotoCrop.image = image;
+    profilePhotoCrop.zoom = 1;
+    profilePhotoCrop.x = 0;
+    profilePhotoCrop.y = 0;
+    document.getElementById("site-photo-zoom").value = "1";
+    document.getElementById("site-photo-zoom-value").value = "100%";
+    document.getElementById("site-photo-cropper").hidden = false;
+    document.getElementById("upload-profile-photo").disabled = false;
+    drawProfilePhotoCrop();
+  } catch {
+    setStatus("The selected image could not be opened. Choose a different image.", true);
+    input.value = "";
+  }
+}
+
+async function uploadProfilePhoto() {
+  if (!profilePhotoCrop.image) {
+    setStatus("Choose and position a photo before uploading.", true);
+    return;
+  }
+
+  const canvas = document.getElementById("site-photo-canvas");
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  if (!blob) throw new Error("The cropped image could not be prepared. Try another image.");
+
+  const formData = new FormData();
+  formData.append("file", new File([blob], "profile-photo.jpg", { type: "image/jpeg" }));
+  formData.append("key", `profile/portrait-${Date.now()}.jpg`);
+  const payload = await api("/api/admin/media/upload", { method: "POST", body: formData });
+
+  const photoPath = document.getElementById("site-photo-path");
+  photoPath.value = payload.url;
+  updateProfilePhotoPreview();
+  setStatus("Profile photo uploaded. Save Site to publish the change.");
+}
+
 async function uploadProjectMedia() {
   const slug = document.getElementById("project-slug").value.trim();
   const fileInput = document.getElementById("project-cover-upload");
@@ -947,6 +1083,64 @@ function bindEvents() {
     if (event.key === "Enter") document.getElementById("admin-connect").click();
   });
   document.getElementById("admin-token").value = state.token;
+
+  document.getElementById("site-photo-path").addEventListener("input", updateProfilePhotoPreview);
+  document.getElementById("site-photo-upload").addEventListener("change", () => {
+    void prepareProfilePhotoCrop();
+  });
+  document.getElementById("site-photo-zoom").addEventListener("input", event => {
+    profilePhotoCrop.zoom = Number(event.currentTarget.value) || 1;
+    document.getElementById("site-photo-zoom-value").value = `${Math.round(profilePhotoCrop.zoom * 100)}%`;
+    drawProfilePhotoCrop();
+  });
+
+  const cropCanvas = document.getElementById("site-photo-canvas");
+  cropCanvas.addEventListener("pointerdown", event => {
+    if (!profilePhotoCrop.image) return;
+    event.preventDefault();
+    profilePhotoCrop.pointerId = event.pointerId;
+    profilePhotoCrop.pointerX = event.clientX;
+    profilePhotoCrop.pointerY = event.clientY;
+    cropCanvas.setPointerCapture(event.pointerId);
+    cropCanvas.classList.add("is-dragging");
+  });
+  cropCanvas.addEventListener("pointermove", event => {
+    if (profilePhotoCrop.pointerId !== event.pointerId) return;
+    const bounds = cropCanvas.getBoundingClientRect();
+    profilePhotoCrop.x += (event.clientX - profilePhotoCrop.pointerX) * cropCanvas.width / bounds.width;
+    profilePhotoCrop.y += (event.clientY - profilePhotoCrop.pointerY) * cropCanvas.height / bounds.height;
+    profilePhotoCrop.pointerX = event.clientX;
+    profilePhotoCrop.pointerY = event.clientY;
+    drawProfilePhotoCrop();
+  });
+  const finishCropDrag = event => {
+    if (profilePhotoCrop.pointerId !== event.pointerId) return;
+    profilePhotoCrop.pointerId = null;
+    cropCanvas.classList.remove("is-dragging");
+  };
+  cropCanvas.addEventListener("pointerup", finishCropDrag);
+  cropCanvas.addEventListener("pointercancel", finishCropDrag);
+
+  document.querySelectorAll("[data-photo-pan]").forEach(button => button.addEventListener("click", () => {
+    const step = 24;
+    if (button.dataset.photoPan === "left") profilePhotoCrop.x -= step;
+    if (button.dataset.photoPan === "right") profilePhotoCrop.x += step;
+    if (button.dataset.photoPan === "up") profilePhotoCrop.y -= step;
+    if (button.dataset.photoPan === "down") profilePhotoCrop.y += step;
+    drawProfilePhotoCrop();
+  }));
+
+  document.getElementById("upload-profile-photo").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await uploadProfilePhoto();
+    } catch (error) {
+      setStatus(error.message, true);
+    } finally {
+      button.disabled = !profilePhotoCrop.image;
+    }
+  });
 
   document.getElementById("admin-connect").addEventListener("click", async () => {
     state.token = document.getElementById("admin-token").value.trim();

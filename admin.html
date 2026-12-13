@@ -128,13 +128,40 @@
               <summary>Profile and introduction</summary>
               <div class="admin-grid">
                 <label>Site name<input name="brand" required></label>
-                <label>Profile photo URL or path<input name="photo" placeholder="assets/profile.jpg"></label>
+                <label>Profile photo URL or path<input id="site-photo-path" name="photo" placeholder="assets/profile.jpg"></label>
                 <label>First name<input name="first" required></label>
                 <label>Last name<input name="last"></label>
                 <label>Job title<input required name="roles" pattern="[^\|·]+" id="site-hero-eyebrow"></label>
                 <label>Introduction<textarea name="intro" rows="4"></textarea></label>
                 <label>Availability<input name="availability"></label>
                 <label>Location and work preferences<input name="location"></label>
+              </div>
+              <div class="admin-photo-tools">
+                <div class="admin-photo-current">
+                  <img id="site-photo-current-preview" alt="Current profile photo preview" hidden>
+                  <p>Current profile photo</p>
+                </div>
+                <div class="admin-photo-uploader">
+                  <label for="site-photo-upload">Choose a photo to crop</label>
+                  <input id="site-photo-upload" type="file" accept="image/*">
+                  <p class="admin-photo-help">Choose a square crop, then drag the photo to position it.</p>
+                  <div id="site-photo-cropper" class="admin-photo-cropper" hidden>
+                    <canvas id="site-photo-canvas" width="720" height="720" role="img" aria-label="Square crop preview. Drag the photo to reposition it."></canvas>
+                    <div class="admin-photo-crop-controls">
+                      <label for="site-photo-zoom">Zoom <output id="site-photo-zoom-value" for="site-photo-zoom">100%</output>
+                        <input id="site-photo-zoom" type="range" min="1" max="3" step="0.01" value="1">
+                      </label>
+                      <p>Use the arrow buttons to fine-tune the crop.</p>
+                      <div class="admin-photo-pan" role="group" aria-label="Move photo within crop">
+                        <button type="button" data-photo-pan="up" aria-label="Move photo up">↑</button>
+                        <button type="button" data-photo-pan="left" aria-label="Move photo left">←</button>
+                        <button type="button" data-photo-pan="down" aria-label="Move photo down">↓</button>
+                        <button type="button" data-photo-pan="right" aria-label="Move photo right">→</button>
+                      </div>
+                      <button id="upload-profile-photo" class="button button-secondary" type="button" disabled>Upload cropped photo</button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </details>
             <details>

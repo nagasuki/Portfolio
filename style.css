@@ -1497,6 +1497,81 @@ body:has(.hero) { overflow-x: clip; }
 #site-form details { padding: 18px 0; border-bottom: 1px solid var(--line); }
 #site-form summary { font-size: 1.16rem; font-weight: 700; cursor: pointer; }
 #site-form details[open] summary { color: var(--accent-bright); margin-bottom: 12px; }
+#site-form .admin-photo-tools {
+  display: grid;
+  grid-template-columns: minmax(110px, 150px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 18px;
+}
+#site-form .admin-photo-current img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+}
+#site-photo-current-preview[hidden] { display: none; }
+#site-form .admin-photo-current p,
+#site-form .admin-photo-help,
+#site-form .admin-photo-crop-controls p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+#site-form .admin-photo-uploader > label,
+#site-form .admin-photo-crop-controls > label {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+#site-photo-upload { display: block; width: 100%; margin-top: 8px; }
+#site-form .admin-photo-cropper {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(180px, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+#site-form .admin-photo-cropper[hidden] { display: none; }
+#site-photo-canvas {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  cursor: grab;
+  touch-action: none;
+}
+#site-photo-canvas.is-dragging { cursor: grabbing; }
+#site-form .admin-photo-crop-controls output { float: right; color: var(--accent-bright); font-variant-numeric: tabular-nums; }
+#site-photo-zoom { display: block; width: 100%; margin-top: 8px; accent-color: var(--accent); }
+.admin-photo-pan { display: flex; gap: 6px; margin: 12px 0; }
+.admin-photo-pan button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  cursor: pointer;
+  font: 600 1.1rem var(--sans);
+}
+.admin-photo-pan button:hover { border-color: var(--accent); color: var(--accent-bright); }
+.admin-photo-pan button:focus-visible,
+#site-photo-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#upload-profile-photo { width: 100%; }
+#upload-profile-photo:disabled { cursor: not-allowed; opacity: .55; }
+@media (max-width: 720px) {
+  #site-form .admin-photo-tools { grid-template-columns: minmax(0, 1fr); }
+  #site-form .admin-photo-current { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: center; }
+  #site-form .admin-photo-current p { margin: 0; }
+  #site-form .admin-photo-cropper { grid-template-columns: minmax(0, 1fr); }
+}
 #site-form fieldset {
   min-width: 0;
   margin: 20px 0 14px;
