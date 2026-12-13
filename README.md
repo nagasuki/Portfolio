@@ -14,10 +14,10 @@ A static portfolio with Cloudflare Pages Functions, D1 for editable site/project
 
 1. Install the project dependencies with `npm install` (Wrangler is a development dependency).
 2. Copy `.dev.vars.example` to `.dev.vars` and set local-only values. Do not commit `.dev.vars`.
-3. Ensure the local D1 database has migrations `0001_init.sql` through `0004_admin_hardening.sql` applied in order and that a local R2 bucket is available for upload testing.
+3. Ensure the local D1 database has migrations `0001_init.sql` through `0005_analytics_daily.sql` applied in order and that a local R2 bucket is available for upload testing.
 4. Run `npm run dev` to start the local Pages development server. No site compilation step is required.
 
-Cloudflare Access may not protect a local server. For local admin testing, set a development-only `ADMIN_TOKEN` in `.dev.vars` and enter it in the token field. The token field is a local/CLI fallback, not the normal production sign-in.
+Cloudflare Access may not protect a local server. For local admin testing, set a development-only `ADMIN_TOKEN` in `.dev.vars` and enter it in the token field. The token field is a local/CLI fallback, not the normal production sign-in: the dashboard only shows it when the API reports that a token can actually be used.
 
 ## Cloudflare Access setup (Google sign-in)
 
@@ -28,8 +28,17 @@ Configure this before enabling production editing:
 3. Add an **Allow** policy limited to the site owner's exact Google email address. Do not allow all authenticated users.
 4. Copy the Access application's **AUD tag** and the Zero Trust team domain. Set those values as `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` in the Pages environment variables, and set the same owner address in `ADMIN_EMAIL`. All three are required: without `ADMIN_EMAIL` any identity that passes the Access policy would be accepted, so the Functions treat a partially configured Access setup as unconfigured (HTTP 503).
 5. Test the real hostname after configuring Access. Include any clean URL alias such as `/admin` in the Access policy if one is enabled. Do not rely on a local test to prove the production policy is active.
+6. For an Access-only deployment, **delete `ADMIN_TOKEN`** from the Pages environment variables and redeploy. The dashboard then hides the token field and accepts only a Cloudflare Access session.
 
-The Functions verify the Access JWT in addition to the outer Access policy. If no admin credential configuration is present, admin APIs fail closed with HTTP 503; if configured credentials are invalid, they reject the request.
+The Functions verify the Access JWT in addition to the outer Access policy. If no admin credential configuration is present, admin APIs fail closed with HTTP 503; if configured credentials are invalid, they reject the request with HTTP 401 and a `detail` that names the failing check. The dashboard maps that detail to a concrete instruction, and the same `mode` (`access`, `token`, `token+access`, `access-incomplete`, `unconfigured`) decides whether the token field is shown at all.
+
+| Dashboard message | Meaning | Fix |
+| --- | --- | --- |
+| `No Cloudflare Access token reached the API` | `/api/admin/*` is not covered by the Access application, so no assertion header is attached. | Add `api/admin/*` to the application's paths. |
+| `Access rejected the token audience` | `ACCESS_AUD` does not match the application that covers the API. | Copy the AUD again; comma-separate the tags when two applications are involved. |
+| `Signed-in Google account is not the allowed admin` | `ADMIN_EMAIL` differs from the signed-in address. | Set `ADMIN_EMAIL` to that exact address. |
+| `ACCESS_TEAM_DOMAIN does not match` | Wrong Zero Trust team host. | Use `your-team.cloudflareaccess.com`, without `https://`. |
+| `No admin credential is configured` | Neither path is set for this environment. | Set the three Access variables, or a local `ADMIN_TOKEN`. |
 
 ## Environment variables
 
@@ -37,7 +46,7 @@ Set production values in **Cloudflare Dashboard → Workers & Pages → portfoli
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `ADMIN_TOKEN` | Optional fallback | Local/CLI fallback credential. Use a strong secret; do not publish it or commit it. Google Access is the intended production sign-in. |
+| `ADMIN_TOKEN` | Optional, local only | Local/CLI fallback credential. Use a strong secret; do not publish it or commit it. Remove it from production when Cloudflare Access is your only sign-in, otherwise the page keeps offering a token field. |
 | `ACCESS_TEAM_DOMAIN` | Yes for Access auth | Your Zero Trust team host, for example `your-team.cloudflareaccess.com` (without `https://`). |
 | `ACCESS_AUD` | Yes for Access auth | The AUD tag copied from the portfolio Access application. |
 | `ADMIN_EMAIL` | Yes for Access auth | Owner's email address. The Function rejects any Access JWT whose verified email does not match. If this is missing, an Access-only setup is treated as unconfigured and the admin APIs answer 503. |

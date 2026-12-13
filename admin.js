@@ -43,8 +43,100 @@ function setStatus(message, isError = false) {
   status.dataset.error = isError ? "true" : "false";
 }
 
+// Auth modes reported by the API. The token field only appears when a token can
+// actually be used, so an Access-only deployment never asks for one.
+const TOKEN_MODES = new Set(["token", "token+access"]);
+
+function setAdminCopy(text) {
+  const copy = document.getElementById("admin-copy");
+  if (copy) {
+    copy.textContent = text;
+  }
+}
+
+function setTokenRowVisible(visible) {
+  const row = document.getElementById("admin-token-row");
+  if (row) {
+    row.hidden = !visible;
+  }
+}
+
+function applyAuthMode(mode) {
+  setTokenRowVisible(TOKEN_MODES.has(mode));
+
+  if (mode === "access") {
+    setAdminCopy("Sign in with Google through Cloudflare Access. No admin token is needed.");
+    return;
+  }
+  if (mode === "token+access") {
+    setAdminCopy("Sign in with Google through Cloudflare Access, or paste a token for local/CLI use.");
+    return;
+  }
+  if (mode === "token") {
+    setAdminCopy("Paste the ADMIN_TOKEN configured for this environment.");
+    return;
+  }
+  if (mode === "access-incomplete") {
+    setAdminCopy("Cloudflare Access is only half configured, so admin requests are refused.");
+    return;
+  }
+  if (mode === "unconfigured") {
+    setAdminCopy("No admin credential is configured for this environment yet.");
+  }
+}
+
+/** Turn the server's verification reason into the exact setting to fix. */
+function accessHint(detail) {
+  const reason = String(detail || "").toLowerCase();
+
+  if (reason.includes("audience")) {
+    const observed = /token audience:\s*([0-9a-f,\s]+)/i.exec(String(detail || ""));
+    return observed
+      ? `Access rejected the token audience. Set ACCESS_AUD to: ${observed[1].trim()}`
+      : "Access rejected the token audience. ACCESS_AUD must be the AUD tag of the application that covers /api/admin/*.";
+  }
+  if (reason.includes("email")) {
+    return "The signed-in Google account is not the allowed admin. ADMIN_EMAIL must match it exactly.";
+  }
+  if (reason.includes("issuer") || reason.includes("team")) {
+    return "ACCESS_TEAM_DOMAIN does not match the Access team that issued this token.";
+  }
+  if (reason.includes("expired")) {
+    return "Your Access session expired. Reload the page to sign in again.";
+  }
+  if (reason.includes("missing") || reason.includes("credentials")) {
+    return "No Cloudflare Access token reached the API. Add /api/admin/* to the Access application so the JWT is attached to these requests.";
+  }
+  if (reason.includes("signature") || reason.includes("malformed") || reason.includes("key")) {
+    return "The Access token could not be verified against the team's signing keys.";
+  }
+
+  return "Cloudflare Access did not authorize this session.";
+}
+
+function applyAuthFailure(error) {
+  const payload = error?.payload || null;
+  const mode = payload?.mode || "";
+
+  if (mode) {
+    applyAuthMode(mode);
+  }
+
+  if (error?.status === 503) {
+    setStatus(payload?.detail || error.message, true);
+    return;
+  }
+
+  if (mode === "access") {
+    setStatus(accessHint(payload?.detail), true);
+    return;
+  }
+
+  setStatus(error?.message || "Unauthorized", true);
+}
+
 function markConnected() {
-  document.getElementById("admin-token-row").hidden = true;
+  setTokenRowVisible(false);
   document.querySelector(".studio-nav").hidden = false;
   document.querySelector(".admin-layout").hidden = false;
   document.getElementById("admin-copy").hidden = true;
@@ -97,14 +189,20 @@ async function api(path, options = {}) {
 
   if (!response.ok) {
     if (response.status === 503 && payload?.error === "Admin is not configured") {
-      throw new Error(
+      const error = new Error(
         "Admin editing is not configured yet. Enable Cloudflare Access for admin routes or set ADMIN_TOKEN for local/CLI use."
       );
+      error.status = response.status;
+      error.payload = payload;
+      throw error;
     }
 
     if (payload) {
       const message = [payload.error, payload.detail].filter(Boolean).join(": ");
-      throw new Error(message || `Request failed with ${response.status}`);
+      const error = new Error(message || `Request failed with ${response.status}`);
+      error.status = response.status;
+      error.payload = payload;
+      throw error;
     }
 
     const text = await response.text().catch(() => "");
@@ -887,7 +985,7 @@ function bindEvents() {
     try {
       await loadDashboard();
     } catch (error) {
-      setStatus(error.message, true);
+      applyAuthFailure(error);
     }
   });
 
@@ -984,5 +1082,5 @@ function bindEvents() {
 bindEvents();
 
 loadDashboard().catch((error) => {
-  setStatus(error.message, true);
+  applyAuthFailure(error);
 });

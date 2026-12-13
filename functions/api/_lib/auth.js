@@ -190,7 +190,12 @@ export async function verifyAccessJwt(request, env = {}) {
 
     const tokenAudiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
     if (!tokenAudiences.some((value) => audiences.includes(value))) {
-      throw new Error("JWT audience mismatch");
+      // Carry the observed audience back to the caller: the request already
+      // passed the outer Access policy, so this only reaches the owner, and it
+      // turns a misconfigured ACCESS_AUD into a one-step fix.
+      const mismatch = new Error("JWT audience mismatch");
+      mismatch.observedAudiences = tokenAudiences.filter((value) => typeof value === "string");
+      throw mismatch;
     }
     if (payload.iss !== issuer) {
       throw new Error("JWT issuer mismatch");
@@ -211,7 +216,8 @@ export async function verifyAccessJwt(request, env = {}) {
   } catch (error) {
     return {
       ok: false,
-      reason: error instanceof Error ? error.message : "Invalid Access assertion"
+      reason: error instanceof Error ? error.message : "Invalid Access assertion",
+      observedAudiences: Array.isArray(error?.observedAudiences) ? error.observedAudiences : undefined
     };
   }
 }
@@ -238,19 +244,43 @@ function accessPartiallyConfigured(env) {
   return anyAccessValue && !accessConfigured(env);
 }
 
-function anyAuthConfigured(env) {
-  return [
-    env.ADMIN_TOKEN,
-    env.ACCESS_TEAM_DOMAIN,
-    env.ACCESS_AUD,
-    env.ACCESS_CERTS_URL,
-    env.ADMIN_EMAIL
-  ].some((value) => Boolean(String(value || "").trim()));
+/**
+ * Which admin credential paths are configured. The dashboard reads this from a
+ * failed request so it can offer a Google sign-in instead of a token field when
+ * Access is the only way in, and the README's "token is optional" claim stays
+ * honest for local work.
+ */
+export function adminAuthMode(env = {}) {
+  const token = Boolean(String(env.ADMIN_TOKEN || "").trim());
+  const access = accessConfigured(env);
+
+  if (token && access) {
+    return "token+access";
+  }
+  if (access) {
+    return "access";
+  }
+  if (token) {
+    return "token";
+  }
+  if (accessPartiallyConfigured(env)) {
+    return "access-incomplete";
+  }
+  return "unconfigured";
+}
+
+function adminResponse(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  });
 }
 
 /** Return null for an authorized request, otherwise a fail-closed JSON response. */
 export async function requireAdmin(request, env = {}) {
+  const mode = adminAuthMode(env);
   const configuredToken = String(env.ADMIN_TOKEN || "");
+
   if (configuredToken) {
     const providedToken = request.headers.get("x-admin-token") || "";
     const authorization = request.headers.get("authorization") || "";
@@ -264,24 +294,44 @@ export async function requireAdmin(request, env = {}) {
     }
   }
 
-  if (accessConfigured(env)) {
+  let accessReason = "";
+  let accessAudience = "";
+  if (mode === "access" || mode === "token+access") {
     const result = await verifyAccessJwt(request, env);
     if (result.ok) {
       return null;
     }
+    accessReason = result.reason || "Invalid Access assertion";
+    if (Array.isArray(result.observedAudiences) && result.observedAudiences.length > 0) {
+      accessAudience = ` (token audience: ${result.observedAudiences.join(", ")})`;
+    }
   }
 
-  const tokenConfigured = Boolean(configuredToken);
-
-  if (!anyAuthConfigured(env) || (accessPartiallyConfigured(env) && !tokenConfigured)) {
-    return new Response(JSON.stringify({ error: "Admin is not configured" }), {
-      status: 503,
-      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  if (mode === "unconfigured") {
+    return adminResponse(503, {
+      error: "Admin is not configured",
+      mode,
+      detail:
+        "Set ADMIN_TOKEN for local/CLI use, or set ACCESS_TEAM_DOMAIN, ACCESS_AUD and ADMIN_EMAIL for Cloudflare Access."
     });
   }
 
-  return new Response(JSON.stringify({ error: "Unauthorized" }), {
-    status: 401,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  if (mode === "access-incomplete") {
+    return adminResponse(503, {
+      error: "Admin is not configured",
+      mode,
+      detail:
+        "Cloudflare Access is only partially configured. Set ACCESS_TEAM_DOMAIN, ACCESS_AUD and ADMIN_EMAIL together."
+    });
+  }
+
+  return adminResponse(401, {
+    error: "Unauthorized",
+    mode,
+    detail: accessReason
+      ? `${accessReason}${accessAudience}`
+      : mode === "token"
+        ? "No admin token was provided."
+        : "Access did not authorize this request."
   });
 }
