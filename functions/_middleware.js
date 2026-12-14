@@ -44,7 +44,7 @@ function makeDescription(project) {
 function makeAbsoluteImageUrl(coverImage) {
   const image = String(coverImage || "").trim();
   if (!image) {
-    return `${SITE_ORIGIN}/assets/og.png`;
+    return `${SITE_ORIGIN}/assets/og.png?v=navy`;
   }
   if (/^https?:\/\//i.test(image)) {
     return image;

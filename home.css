@@ -24,6 +24,36 @@
   --accent-bright: #85f1da;
 }
 body { font-size: 15px; line-height: 1.5; }
+.portfolio-intro { display: none; }
+@media (scripting: enabled) {
+  .portfolio-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: var(--navy);
+    color: #66e6c9;
+    /* Keep the static page accessible if the entry module never runs. */
+    animation: uncover-page 0s 10s forwards;
+  }
+  html:has(.portfolio-intro:not(.leaving)) {
+    overflow: hidden;
+    animation: unlock-page 0s 10s forwards;
+  }
+}
+@keyframes uncover-page { to { visibility: hidden; } }
+@keyframes unlock-page { to { overflow: visible; } }
+@media (prefers-reduced-motion: no-preference) {
+  .portfolio-intro path {
+    stroke-dasharray: 1;
+    animation: trace-mark 460ms cubic-bezier(.4,0,.2,1) backwards;
+  }
+  .portfolio-intro path + path { animation: trace-mark 180ms 330ms ease-out backwards; }
+  .portfolio-intro svg { animation: mark-glow 1.6s 550ms ease-in-out infinite alternate; }
+}
+@keyframes trace-mark { from { stroke-dashoffset: 1; } }
+@keyframes mark-glow { to { opacity: .65; } }
 .site-header, html.menu-ready .site-nav { background: var(--navy); }
 .site-header { gap: 8px; padding-block: 14px; border: 0; }
 .site-header .brand, .site-header .site-nav a {

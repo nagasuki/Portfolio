@@ -9,14 +9,14 @@ document.documentElement.classList.add("js-started");
 
 async function fetchPortfolio() {
   try {
-    const response = await fetch("/api/portfolio");
+    const response = await fetch("/api/portfolio", { signal: AbortSignal.timeout?.(6500) });
     if (!response.ok) {
       throw new Error(`API request failed with ${response.status}`);
     }
 
     return await response.json();
   } catch {
-    const response = await fetch(fallbackDataUrl);
+    const response = await fetch(fallbackDataUrl, { signal: AbortSignal.timeout?.(2000) });
     if (!response.ok) {
       throw new Error("Unable to load portfolio seed data");
     }
@@ -417,10 +417,41 @@ async function bootstrap() {
   }
 }
 
+async function revealPortfolio() {
+  const intro = document.querySelector(".portfolio-intro");
+  if (!intro || !intro.getClientRects().length) return;
+  try {
+    const portrait = document.getElementById("profile-image");
+    const assets = [document.fonts.ready];
+    if (!portrait.hidden) assets.push(portrait.decode());
+    const paths = intro.querySelectorAll("path");
+    const strokes = Array.from(paths).flatMap(path => path.getAnimations().map(a => a.finished));
+    await Promise.allSettled([
+      ...strokes,
+      Promise.race([Promise.allSettled(assets), new Promise(resolve => setTimeout(resolve, 750))])
+    ]);
+    if (document.documentElement.dataset.motion === "Off" ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Restore the scrollbar while the layout is still covered.
+    intro.classList.add("leaving");
+    intro.querySelector("svg").animate(
+      { opacity: 0, transform: "translateY(-12px) scale(.95)" },
+      { duration: 230, easing: "ease-in", fill: "forwards" }
+    );
+    await intro.animate(
+      { transform: "translateY(-100%)" },
+      { duration: 560, easing: "cubic-bezier(.76,0,.18,1)", fill: "forwards" }
+    ).finished;
+  } finally {
+    intro.remove();
+  }
+}
+
 bootstrap().catch((error) => {
   console.error(error);
   const description = document.getElementById("hero-description");
   if (description && !description.textContent.trim()) {
     description.textContent = "Portfolio details are temporarily unavailable. Please refresh to try again.";
   }
-});
+}).finally(revealPortfolio);

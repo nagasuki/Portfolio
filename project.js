@@ -44,7 +44,7 @@ function setText(id, value) {
   }
 }
 
-function setProjectMetadata(title, description, canonicalUrl, imageUrl = "/assets/og.png") {
+function setProjectMetadata(title, description, canonicalUrl, imageUrl = "/assets/og.png?v=navy") {
   const normalizedDescription = String(description || "Project case study by Tiyanon Sahasukee.")
     .replace(/\s+/g, " ")
     .trim();
@@ -57,9 +57,9 @@ function setProjectMetadata(title, description, canonicalUrl, imageUrl = "/asset
   const safeImage = (() => {
     try {
       const url = new URL(imageUrl, window.location.origin);
-      return ["http:", "https:"].includes(url.protocol) ? url.href : `${window.location.origin}/assets/og.png`;
+      return ["http:", "https:"].includes(url.protocol) ? url.href : `${window.location.origin}/assets/og.png?v=navy`;
     } catch {
-      return `${window.location.origin}/assets/og.png`;
+      return `${window.location.origin}/assets/og.png?v=navy`;
     }
   })();
 
@@ -313,7 +313,7 @@ async function bootstrap() {
   const project = await fetchProject(slug);
   const canonicalUrl = `${window.location.origin}/project.html?slug=${encodeURIComponent(project.slug)}`;
   const description = project.summary || project.description || "Project case study by Tiyanon Sahasukee.";
-  const metadataImage = project.coverImage || (project.mediaType === "image" ? project.mediaSrc : "/assets/og.png");
+  const metadataImage = project.coverImage || (project.mediaType === "image" ? project.mediaSrc : "/assets/og.png?v=navy");
 
   setProjectMetadata(project.title, description, canonicalUrl, metadataImage);
   setText("project-kicker", `Case Study / ${project.kicker}`);
